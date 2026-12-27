@@ -3,7 +3,9 @@
  * 寒江孤月玄冰湖 · 极夜玄冰镜湖、三层视差冰裂与碎银月道（WINTER · MOONLIT ICE LAKE · StageHost SDK v1.2 · 纯自然零建筑）
  * 风定云散后的极简寒夜美学：定制 360° 无缝偏轴孤月冰晕环景 + Y=0.000m 无边深墨玄冰镜湖（三层视差冰裂纹 +
  * 菲涅尔真实雪山孤月倒影 + 碎银月光波道）+ 38,000 颗冰面六角霜花 + 10,000 颗悬浮钻石冰尘，零建筑构件。
+ * 流水线索引：§0 STAGE_META 与主题调色表 -> §1 createStage() 主干装配 -> §2 贴图/噪声/几何与 GLSL 算子
  */
+// §0 单一受控规则表（STAGE_META 与主题调色盘） --------------------------------
 export const STAGE_META = {
   id: 'winter_moonlit_ice_lake',
   title: '寒江孤月玄冰湖 · 极夜玄冰镜湖与碎银月道 (WINTER · MOONLIT ICE LAKE)',
@@ -29,23 +31,119 @@ const THEMES = {
     moonCol: 0xf8efe2, shoreSnow: 0x8ea0b4, fog: 0x3a4f68, starAmt: 0.38, moonDir: [-0.25, 0.21, 0.94]
   }
 };
-const PANO_KEYS = ['obsidian_silver_moon', 'celestial_star_ice', 'pale_frost_moonset'], _PRELOADED_IMGS = {};
+const PANO_KEYS = ['obsidian_silver_moon', 'celestial_star_ice', 'pale_frost_moonset'];
+const _hasTheme = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(THEMES, k);
+// §1 主干装配函数 createStage() -----------------------------------------------
+export function createStage(kit, opts = {}) {
+  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026);
+  let themeKey = _hasTheme(opts.theme) ? opts.theme : STAGE_META.default_theme, disposed = false;
+  const pal = THEMES[themeKey], group = new THREE.Group(); group.name = 'WinterMoonlitIceLakeWilderness';
+  const fallbackTex = new THREE.DataTexture(new Uint8Array([28, 46, 72, 255]), 1, 1, THREE.RGBAFormat); fallbackTex.needsUpdate = true;
+  const ownedTextures = new Set([fallbackTex]), panoTextures = {}, panoReady = {};
+  const ensurePanoTex = (k) => {
+    if (panoTextures[k]) return panoTextures[k];
+    panoTextures[k] = fallbackTex; panoReady[k] = 0.0;
+    if (typeof Image !== 'undefined') {
+      const u = _resolvePanoUrl(k);
+      if (u) {
+        const im = new Image(); im.crossOrigin = 'anonymous';
+        im.onload = () => {
+          if (disposed) return;
+          const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping;
+          tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true;
+          ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0;
+          if (themeKey === k) { skyUni.uPano.value = tx; skyUni.uHasPano.value = 1.0; iceUni.uPano.value = tx; iceUni.uHasPano.value = 1.0; }
+        };
+        im.onerror = () => {}; im.src = u;
+      }
+    }
+    return panoTextures[k];
+  };
+  for (const k of PANO_KEYS) ensurePanoTex(k);
+  const initTex = panoTextures[themeKey], initHas = panoReady[themeKey] || 0.0;
+  const skyUni = {
+    uPano: { value: initTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 }, uStarAmt: { value: pal.starAmt },
+    uTop: { value: new THREE.Color(pal.skyTop) }, uHor: { value: new THREE.Color(pal.skyHor) },
+    uMoonCol: { value: new THREE.Color(pal.moonCol) }, uMoonDir: { value: new THREE.Vector3().fromArray(pal.moonDir) }
+  };
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 56, 32), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
+  const iceUni = {
+    uPano: { value: initTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 },
+    uIceDeep: { value: new THREE.Color(pal.iceDeep) }, uIceMid: { value: new THREE.Color(pal.iceMid) },
+    uCrackCol: { value: new THREE.Color(pal.crackCol) }, uMoonCol: { value: new THREE.Color(pal.moonCol) },
+    uShoreSnow: { value: new THREE.Color(pal.shoreSnow) }, uTop: { value: new THREE.Color(pal.skyTop) },
+    uHor: { value: new THREE.Color(pal.skyHor) }, uMoonDir: { value: new THREE.Vector3().fromArray(pal.moonDir) }
+  };
+  const terGeo = new THREE.PlaneGeometry(80.0, 80.0, 180, 180); terGeo.rotateX(-Math.PI * 0.5);
+  const tPos = terGeo.attributes.position;
+  for (let i = 0; i < tPos.count; i++) tPos.setY(i, lakeHeightJS(tPos.getX(i), tPos.getZ(i)));
+  terGeo.computeVertexNormals();
+  const lakeMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: iceUni, vertexShader: ICE_VERT, fragmentShader: ICE_FRAG }));
+  lakeMesh.name = 'ObsidianMirrorIceLakeTerrain'; group.add(lakeMesh);
+
+  const ROSETTE_N = 32000, GLINT_N = 6000, TOT_FROST = ROSETTE_N + GLINT_N;
+  const fPos = new Float32Array(TOT_FROST * 3), fSeed = new Float32Array(TOT_FROST), fSize = new Float32Array(TOT_FROST), fKind = new Float32Array(TOT_FROST);
+  for (let i = 0; i < TOT_FROST; i++) {
+    const isGlint = i >= ROSETTE_N;
+    const rad = 1.6 + Math.pow(rng(), 1.18) * 30.0, rawA = rng.range(-Math.PI, Math.PI), ang = rawA - 0.36 * Math.sin(rawA);
+    const gx = Math.sin(ang) * rad, gz = Math.cos(ang) * rad;
+    fPos[i * 3] = gx; fPos[i * 3 + 1] = lakeHeightJS(gx, gz) + (isGlint ? 0.022 : 0.012); fPos[i * 3 + 2] = gz;
+    fSeed[i] = rng(); fSize[i] = isGlint ? rng.range(0.042, 0.088) : rng.range(0.024, 0.058); fKind[i] = isGlint ? 1.0 : 0.0;
+  }
+  const frostGeo = new THREE.BufferGeometry();
+  frostGeo.setAttribute('position', new THREE.BufferAttribute(fPos, 3)); frostGeo.setAttribute('aSeed', new THREE.BufferAttribute(fSeed, 1));
+  frostGeo.setAttribute('aSize', new THREE.BufferAttribute(fSize, 1)); frostGeo.setAttribute('aKind', new THREE.BufferAttribute(fKind, 1));
+  const frostUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uMoonDir: { value: new THREE.Vector3().fromArray(pal.moonDir) },
+    uCrackCol: { value: new THREE.Color(pal.crackCol) }, uMoonCol: { value: new THREE.Color(pal.moonCol) }, uFog: { value: new THREE.Color(pal.fog) } };
+  const frostPoints = new THREE.Points(frostGeo, new THREE.ShaderMaterial({ uniforms: frostUni, vertexShader: FROST_VERT, fragmentShader: FROST_FRAG, transparent: true, depthWrite: false }));
+  frostPoints.name = 'IceSurfaceFrostRosettes'; group.add(frostPoints);
+
+  const DIAMOND_N = 7600, MIST_N = 2400, TOT_DUST = DIAMOND_N + MIST_N;
+  const dPos = new Float32Array(TOT_DUST * 3), dSeed = new Float32Array(TOT_DUST), dSize = new Float32Array(TOT_DUST), dLayer = new Float32Array(TOT_DUST);
+  for (let k = 0; k < TOT_DUST; k++) {
+    const isMist = k >= DIAMOND_N, dx = rng.range(-22.0, 22.0), dz = rng.range(-10.0, 32.0);
+    dPos[k * 3] = dx; dPos[k * 3 + 1] = isMist ? (lakeHeightJS(dx, dz) + 0.14) : rng.range(0.25, 11.2); dPos[k * 3 + 2] = dz;
+    dSeed[k] = rng(); dSize[k] = isMist ? rng.range(0.18, 0.36) : rng.range(0.045, 0.095); dLayer[k] = isMist ? 1.0 : 0.0;
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3)); dustGeo.setAttribute('aSeed', new THREE.BufferAttribute(dSeed, 1));
+  dustGeo.setAttribute('aSize', new THREE.BufferAttribute(dSize, 1)); dustGeo.setAttribute('aLayer', new THREE.BufferAttribute(dLayer, 1));
+  const dustUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uMoonCol: { value: new THREE.Color(pal.moonCol) }, uCrackCol: { value: new THREE.Color(pal.crackCol) }, uFog: { value: new THREE.Color(pal.fog) } };
+  const dustPoints = new THREE.Points(dustGeo, new THREE.ShaderMaterial({ uniforms: dustUni, vertexShader: DUST_VERT, fragmentShader: DUST_FRAG, transparent: true, depthWrite: false }));
+  dustPoints.name = 'MoonlitDiamondDustAndMist'; group.add(dustPoints);
+
+  function update(bus = {}) {
+    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0;
+    const climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
+    for (const uObj of [skyUni, iceUni, frostUni, dustUni]) { uObj.uTime.value = t; uObj.uClimax.value = climax; }
+  }
+  function setTheme(nextKey) {
+    if (!_hasTheme(nextKey)) return false;
+    themeKey = nextKey; const np = THEMES[themeKey], tx = ensurePanoTex(themeKey), has = panoReady[themeKey] || 0.0;
+    skyUni.uPano.value = tx; skyUni.uHasPano.value = has; skyUni.uStarAmt.value = np.starAmt;
+    skyUni.uTop.value.setHex(np.skyTop); skyUni.uHor.value.setHex(np.skyHor); skyUni.uMoonCol.value.setHex(np.moonCol); skyUni.uMoonDir.value.fromArray(np.moonDir);
+    iceUni.uPano.value = tx; iceUni.uHasPano.value = has; iceUni.uIceDeep.value.setHex(np.iceDeep); iceUni.uIceMid.value.setHex(np.iceMid);
+    iceUni.uCrackCol.value.setHex(np.crackCol); iceUni.uMoonCol.value.setHex(np.moonCol); iceUni.uShoreSnow.value.setHex(np.shoreSnow);
+    iceUni.uTop.value.setHex(np.skyTop); iceUni.uHor.value.setHex(np.skyHor); iceUni.uMoonDir.value.fromArray(np.moonDir);
+    frostUni.uMoonDir.value.fromArray(np.moonDir); frostUni.uCrackCol.value.setHex(np.crackCol); frostUni.uMoonCol.value.setHex(np.moonCol); frostUni.uFog.value.setHex(np.fog);
+    dustUni.uMoonCol.value.setHex(np.moonCol); dustUni.uCrackCol.value.setHex(np.crackCol); dustUni.uFog.value.setHex(np.fog);
+    return true;
+  }
+  update({});
+  function dispose() {
+    disposed = true;
+    group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (Array.isArray(o.material)) o.material.forEach((m) => m && m.dispose()); else if (o.material) o.material.dispose(); });
+    for (const tx of ownedTextures) tx.dispose();
+    ownedTextures.clear();
+  }
+  return { group, update, setTheme, dispose };
+}
+// §2 底层贴图解析、程序化几何/噪声与 GLSL 着色器算子 --------------------------
 function _resolvePanoUrl(key) {
   const custom = typeof globalThis !== 'undefined' && globalThis.__WINTER_MOON_PANO_URLS;
   if (custom && custom[key]) return custom[key];
   try { return new URL('./textures/winter_moon_pano_' + key + '.jpg', import.meta.url).href; } catch (_) { return ''; }
 }
-async function _preloadAllPanos() {
-  if (typeof Image === 'undefined') return;
-  await Promise.all(PANO_KEYS.map((k) => new Promise((res) => {
-    const url = _resolvePanoUrl(k); if (!url) { res(); return; }
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = () => { _PRELOADED_IMGS[k] = img; if (typeof img.decode === 'function') img.decode().then(res, res); else res(); };
-    img.onerror = () => res(); img.src = url;
-  })));
-}
-_preloadAllPanos();
-
 function lakeHeightJS(x, z) {
   const r = Math.hypot(x, z);
   if (r <= 11.5) return 0.0;
@@ -214,107 +312,3 @@ const DUST_FRAG = `
     float spark = exp(-r2 * 10.0) * (1.0 - r2);
     gl_FragColor = vec4(mix(uMoonCol, uFog, fogF * 0.35), clamp(spark * vAlpha, 0.0, 0.92));
   }`;
-
-const _hasTheme = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(THEMES, k);
-export function createStage(kit, opts = {}) {
-  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026);
-  let themeKey = _hasTheme(opts.theme) ? opts.theme : STAGE_META.default_theme, disposed = false;
-  const pal = THEMES[themeKey], group = new THREE.Group(); group.name = 'WinterMoonlitIceLakeWilderness';
-  const fallbackTex = new THREE.DataTexture(new Uint8Array([28, 46, 72, 255]), 1, 1, THREE.RGBAFormat); fallbackTex.needsUpdate = true;
-  const ownedTextures = new Set([fallbackTex]), panoTextures = {}, panoReady = {};
-  const ensurePanoTex = (k) => {
-    if (panoTextures[k]) return panoTextures[k];
-    if (_PRELOADED_IMGS[k]) {
-      const tx = new THREE.Texture(_PRELOADED_IMGS[k]); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping;
-      tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0; return tx;
-    }
-    panoTextures[k] = fallbackTex; panoReady[k] = 0.0;
-    if (typeof Image !== 'undefined') {
-      const u = _resolvePanoUrl(k);
-      if (u) {
-        const im = new Image(); im.crossOrigin = 'anonymous';
-        im.onload = () => {
-          if (disposed) return;
-          const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping;
-          tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true;
-          ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0;
-          if (themeKey === k) { skyUni.uPano.value = tx; skyUni.uHasPano.value = 1.0; iceUni.uPano.value = tx; iceUni.uHasPano.value = 1.0; }
-        };
-        im.onerror = () => {}; im.src = u;
-      }
-    }
-    return panoTextures[k];
-  };
-  for (const k of PANO_KEYS) ensurePanoTex(k);
-  const initTex = panoTextures[themeKey], initHas = panoReady[themeKey] || 0.0;
-  const skyUni = {
-    uPano: { value: initTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 }, uStarAmt: { value: pal.starAmt },
-    uTop: { value: new THREE.Color(pal.skyTop) }, uHor: { value: new THREE.Color(pal.skyHor) },
-    uMoonCol: { value: new THREE.Color(pal.moonCol) }, uMoonDir: { value: new THREE.Vector3().fromArray(pal.moonDir) }
-  };
-  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 56, 32), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
-  const iceUni = {
-    uPano: { value: initTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 },
-    uIceDeep: { value: new THREE.Color(pal.iceDeep) }, uIceMid: { value: new THREE.Color(pal.iceMid) },
-    uCrackCol: { value: new THREE.Color(pal.crackCol) }, uMoonCol: { value: new THREE.Color(pal.moonCol) },
-    uShoreSnow: { value: new THREE.Color(pal.shoreSnow) }, uTop: { value: new THREE.Color(pal.skyTop) },
-    uHor: { value: new THREE.Color(pal.skyHor) }, uMoonDir: { value: new THREE.Vector3().fromArray(pal.moonDir) }
-  };
-  const terGeo = new THREE.PlaneGeometry(80.0, 80.0, 180, 180); terGeo.rotateX(-Math.PI * 0.5);
-  const tPos = terGeo.attributes.position;
-  for (let i = 0; i < tPos.count; i++) tPos.setY(i, lakeHeightJS(tPos.getX(i), tPos.getZ(i)));
-  terGeo.computeVertexNormals();
-  const lakeMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: iceUni, vertexShader: ICE_VERT, fragmentShader: ICE_FRAG }));
-  lakeMesh.name = 'ObsidianMirrorIceLakeTerrain'; group.add(lakeMesh);
-
-  const ROSETTE_N = 32000, GLINT_N = 6000, TOT_FROST = ROSETTE_N + GLINT_N;
-  const fPos = new Float32Array(TOT_FROST * 3), fSeed = new Float32Array(TOT_FROST), fSize = new Float32Array(TOT_FROST), fKind = new Float32Array(TOT_FROST);
-  for (let i = 0; i < TOT_FROST; i++) {
-    const isGlint = i >= ROSETTE_N;
-    const rad = 1.6 + Math.pow(rng(), 1.18) * 30.0, rawA = rng.range(-Math.PI, Math.PI), ang = rawA - 0.36 * Math.sin(rawA);
-    const gx = Math.sin(ang) * rad, gz = Math.cos(ang) * rad;
-    fPos[i * 3] = gx; fPos[i * 3 + 1] = lakeHeightJS(gx, gz) + (isGlint ? 0.022 : 0.012); fPos[i * 3 + 2] = gz;
-    fSeed[i] = rng(); fSize[i] = isGlint ? rng.range(0.042, 0.088) : rng.range(0.024, 0.058); fKind[i] = isGlint ? 1.0 : 0.0;
-  }
-  const frostGeo = new THREE.BufferGeometry();
-  frostGeo.setAttribute('position', new THREE.BufferAttribute(fPos, 3)); frostGeo.setAttribute('aSeed', new THREE.BufferAttribute(fSeed, 1));
-  frostGeo.setAttribute('aSize', new THREE.BufferAttribute(fSize, 1)); frostGeo.setAttribute('aKind', new THREE.BufferAttribute(fKind, 1));
-  const frostUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uMoonDir: { value: new THREE.Vector3().fromArray(pal.moonDir) },
-    uCrackCol: { value: new THREE.Color(pal.crackCol) }, uMoonCol: { value: new THREE.Color(pal.moonCol) }, uFog: { value: new THREE.Color(pal.fog) } };
-  const frostPoints = new THREE.Points(frostGeo, new THREE.ShaderMaterial({ uniforms: frostUni, vertexShader: FROST_VERT, fragmentShader: FROST_FRAG, transparent: true, depthWrite: false }));
-  frostPoints.name = 'IceSurfaceFrostRosettes'; group.add(frostPoints);
-
-  const DIAMOND_N = 7600, MIST_N = 2400, TOT_DUST = DIAMOND_N + MIST_N;
-  const dPos = new Float32Array(TOT_DUST * 3), dSeed = new Float32Array(TOT_DUST), dSize = new Float32Array(TOT_DUST), dLayer = new Float32Array(TOT_DUST);
-  for (let k = 0; k < TOT_DUST; k++) {
-    const isMist = k >= DIAMOND_N, dx = rng.range(-22.0, 22.0), dz = rng.range(-10.0, 32.0);
-    dPos[k * 3] = dx; dPos[k * 3 + 1] = isMist ? (lakeHeightJS(dx, dz) + 0.14) : rng.range(0.25, 11.2); dPos[k * 3 + 2] = dz;
-    dSeed[k] = rng(); dSize[k] = isMist ? rng.range(0.18, 0.36) : rng.range(0.045, 0.095); dLayer[k] = isMist ? 1.0 : 0.0;
-  }
-  const dustGeo = new THREE.BufferGeometry();
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3)); dustGeo.setAttribute('aSeed', new THREE.BufferAttribute(dSeed, 1));
-  dustGeo.setAttribute('aSize', new THREE.BufferAttribute(dSize, 1)); dustGeo.setAttribute('aLayer', new THREE.BufferAttribute(dLayer, 1));
-  const dustUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uMoonCol: { value: new THREE.Color(pal.moonCol) }, uCrackCol: { value: new THREE.Color(pal.crackCol) }, uFog: { value: new THREE.Color(pal.fog) } };
-  const dustPoints = new THREE.Points(dustGeo, new THREE.ShaderMaterial({ uniforms: dustUni, vertexShader: DUST_VERT, fragmentShader: DUST_FRAG, transparent: true, depthWrite: false }));
-  dustPoints.name = 'MoonlitDiamondDustAndMist'; group.add(dustPoints);
-
-  function update(bus = {}) {
-    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0;
-    const climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
-    for (const uObj of [skyUni, iceUni, frostUni, dustUni]) { uObj.uTime.value = t; uObj.uClimax.value = climax; }
-  }
-  function setTheme(nextKey) {
-    if (!_hasTheme(nextKey)) return false;
-    themeKey = nextKey; const np = THEMES[themeKey], tx = ensurePanoTex(themeKey), has = panoReady[themeKey] || 0.0;
-    skyUni.uPano.value = tx; skyUni.uHasPano.value = has; skyUni.uStarAmt.value = np.starAmt;
-    skyUni.uTop.value.setHex(np.skyTop); skyUni.uHor.value.setHex(np.skyHor); skyUni.uMoonCol.value.setHex(np.moonCol); skyUni.uMoonDir.value.fromArray(np.moonDir);
-    iceUni.uPano.value = tx; iceUni.uHasPano.value = has; iceUni.uIceDeep.value.setHex(np.iceDeep); iceUni.uIceMid.value.setHex(np.iceMid);
-    iceUni.uCrackCol.value.setHex(np.crackCol); iceUni.uMoonCol.value.setHex(np.moonCol); iceUni.uShoreSnow.value.setHex(np.shoreSnow);
-    iceUni.uTop.value.setHex(np.skyTop); iceUni.uHor.value.setHex(np.skyHor); iceUni.uMoonDir.value.fromArray(np.moonDir);
-    frostUni.uMoonDir.value.fromArray(np.moonDir); frostUni.uCrackCol.value.setHex(np.crackCol); frostUni.uMoonCol.value.setHex(np.moonCol); frostUni.uFog.value.setHex(np.fog);
-    dustUni.uMoonCol.value.setHex(np.moonCol); dustUni.uCrackCol.value.setHex(np.crackCol); dustUni.uFog.value.setHex(np.fog);
-    return true;
-  }
-  update({});
-  return { group, update, setTheme, dispose: () => { disposed = true; for (const tx of ownedTextures) tx.dispose(); ownedTextures.clear(); } };
-}

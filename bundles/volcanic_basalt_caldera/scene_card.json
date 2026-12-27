@@ -1,0 +1,43 @@
+{
+  "schema_version": "vmd_scene_card.v1",
+  "stage_id": "volcanic_basalt_caldera",
+  "title": "熔岩玄武火山口 · 六棱玄武岩柱与炽热岩浆裂谷 (VOLCANIC · BASALT CALDERA)",
+  "archetype": "pure_nature_volcanic_caldera",
+  "seasons": [
+    "any"
+  ],
+  "supports_timelapse": false,
+  "mood_tags": [
+    "volcano",
+    "lava",
+    "magma",
+    "basalt",
+    "caldera",
+    "ember",
+    "dramatic",
+    "epic",
+    "dark"
+  ],
+  "luma_band": "dark",
+  "anchors": [
+    "hexagonal_basalt_columns",
+    "cooled_basalt_deck",
+    "molten_magma_fissures",
+    "rising_volcanic_embers"
+  ],
+  "topology": "arena_360",
+  "deck_radius_m": 4.6,
+  "recommended_aspects": [
+    "21:9",
+    "16:9",
+    "9:16"
+  ],
+  "themes": [
+    "obsidian_lava_dusk",
+    "ash_ember_night",
+    "sulfur_dawn_caldera"
+  ],
+  "default_theme": "obsidian_lava_dusk",
+  "entry_mjs": "stage.mjs",
+  "source": "stage_foundry/bundles/volcanic_basalt_caldera/stage.mjs"
+}

@@ -5,7 +5,9 @@
  * - 地面 (SummerTidalShoalMirror): Y=0 浅潮镜面珊瑚沙洲（双层动态 Voronoi 水波焦散 + 潮汐蕾丝白沫 + 天空之镜菲涅尔倒影 + 翡翠碧海碎钻波光）
  * - 层 1 (SummerTidalWaveSparks): 7,200 片真 3D 立体潮浪微沫、海风夏瓣与夏夜流萤（InstancedMesh 零 CPU 遮挡）
  * - 层 2 (SummerOceanGlintsAndFireflies): 24,000 颗海面碎钻光点、海雾微尘与暖绿夏夜萤火虫
+ * 流水线索引：§0 STAGE_META 与主题调色表 -> §1 createStage() 主干装配 -> §2 贴图/噪声/几何与 GLSL 算子
  */
+// §0 单一受控规则表（STAGE_META 与主题调色盘） --------------------------------
 export const STAGE_META = {
   id: 'summer_cumulus_tidal_mirror', title: '盛夏 · 入道云碧海镜滩 (SUMMER · CUMULUS TIDAL MIRROR)',
   engine: 'vmd_stage_module_v1', topology: 'open_horizon', deck_radius_m: 4.6,
@@ -28,23 +30,108 @@ const THEMES = {
     sunDir: [-0.26, 0.42, 0.87], sunCol: 0xb4d8ff, fireflyAmt: 0.96, starAmt: 0.92
   }
 };
-const PANO_KEYS = ['nyuudougumo_noon', 'coral_summer_dusk', 'starry_firefly_tide'], _PRELOADED_IMGS = {};
+const PANO_KEYS = ['nyuudougumo_noon', 'coral_summer_dusk', 'starry_firefly_tide'];
 const _hasTheme = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(THEMES, k);
+// §1 主干装配函数 createStage() -----------------------------------------------
+export function createStage(kit, opts = {}) {
+  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026);
+  let themeKey = _hasTheme(opts.theme) ? opts.theme : STAGE_META.default_theme, disposed = false;
+  const pal = THEMES[themeKey], group = new THREE.Group(); group.name = 'SummerCumulusTidalMirrorShoal';
+  const { noiseTex, blueTex } = _buildOceanNoise(THREE, kit.rng((opts.seed ?? 2026) ^ 0x4c91));
+  const fallbackTex = new THREE.DataTexture(new Uint8Array([154, 198, 224, 255]), 1, 1, THREE.RGBAFormat); fallbackTex.needsUpdate = true;
+  const ownedTextures = new Set([noiseTex, blueTex, fallbackTex]), panoTextures = {}, panoReady = {};
+  const ensurePanoTex = (k) => {
+    if (panoTextures[k]) return panoTextures[k];
+    panoTextures[k] = fallbackTex; panoReady[k] = 0.0;
+    if (typeof Image !== 'undefined') { const u = _resolvePanoUrl(k); if (u) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { if (disposed) return; const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0; if (themeKey === k) for (const uObj of [skyUni, watUni, spkUni]) { uObj.uPano.value = tx; uObj.uHasPano.value = 1.0; } }; im.onerror = () => {}; im.src = u; } }
+    return panoTextures[k];
+  };
+  for (const k of PANO_KEYS) ensurePanoTex(k);
+  const initTex = panoTextures[themeKey], initHas = panoReady[themeKey] || 0.0;
+  const mkBaseUni = () => ({
+    uPano: { value: initTex }, uNoise: { value: noiseTex }, uBlue: { value: blueTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.48 },
+    uSandLight: { value: new THREE.Color(pal.sandLight) }, uSandShadow: { value: new THREE.Color(pal.sandShadow) },
+    uShallow: { value: new THREE.Color(pal.shallowCol) }, uDeep: { value: new THREE.Color(pal.deepCol) },
+    uFoam: { value: new THREE.Color(pal.foamCol) }, uCaustic: { value: new THREE.Color(pal.causticCol) },
+    uTop: { value: new THREE.Color(pal.skyTop) }, uHor: { value: new THREE.Color(pal.skyHor) },
+    uSunDir: { value: new THREE.Vector3().fromArray(pal.sunDir) }, uSunCol: { value: new THREE.Color(pal.sunCol) },
+    uFirefly: { value: pal.fireflyAmt }, uStarAmt: { value: pal.starAmt }
+  });
+  const skyUni = mkBaseUni();
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 40, 22), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
+  const watUni = mkBaseUni(), terGeo = new THREE.PlaneGeometry(80.0, 80.0, 126, 126); terGeo.rotateX(-Math.PI * 0.5);
+  const tPos = terGeo.attributes.position; for (let i = 0; i < tPos.count; i++) tPos.setY(i, shoalHeightJS(tPos.getX(i), tPos.getZ(i)));
+  terGeo.computeVertexNormals();
+  const waterMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: watUni, vertexShader: WATER_VERT, fragmentShader: WATER_FRAG }));
+  waterMesh.name = 'SummerTidalShoalMirror'; group.add(waterMesh);
+  const AIR_N = 3600, FOAM_N = 3600, SPK_N = AIR_N + FOAM_N;
+  const sGeo = _buildSparkQuadGeo(THREE), aOff = new Float32Array(SPK_N * 4), aPar = new Float32Array(SPK_N * 4);
+  for (let i = 0; i < SPK_N; i++) {
+    const isAir = i < AIR_N, seed = rng();
+    if (isAir) {
+      const rad = 5.4 + Math.pow(rng(), 0.82) * 14.5, ang = rng.range(-Math.PI, Math.PI), px = Math.cos(ang) * rad, pz = Math.sin(ang) * rad;
+      aOff[i * 4] = px; aOff[i * 4 + 1] = shoalHeightJS(px, pz); aOff[i * 4 + 2] = pz; aOff[i * 4 + 3] = rng.range(0.55, 1.15);
+      aPar[i * 4] = seed; aPar[i * 4 + 1] = 0.0; aPar[i * 4 + 2] = 0.0; aPar[i * 4 + 3] = 0.0;
+    } else {
+      const rad = 4.35 + Math.pow(rng(), 0.72) * 4.4, ang = rng.range(-Math.PI, Math.PI), px = Math.cos(ang) * rad, pz = Math.sin(ang) * rad;
+      aOff[i * 4] = px; aOff[i * 4 + 1] = shoalHeightJS(px, pz); aOff[i * 4 + 2] = pz; aOff[i * 4 + 3] = rng.range(0.85, 1.85);
+      aPar[i * 4] = seed; aPar[i * 4 + 1] = 0.0; aPar[i * 4 + 2] = 0.0; aPar[i * 4 + 3] = 1.0;
+    }
+  }
+  sGeo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(aOff, 4)); sGeo.setAttribute('aParams', new THREE.InstancedBufferAttribute(aPar, 4));
+  const spkUni = mkBaseUni(), spkInst = new THREE.InstancedMesh(sGeo, new THREE.ShaderMaterial({
+    uniforms: spkUni, vertexShader: SPARK3D_VERT, fragmentShader: SPARK3D_FRAG, side: THREE.DoubleSide, transparent: false, depthWrite: true, extensions: { derivatives: true }
+  }), SPK_N);
+  spkInst.name = 'SummerTidalWaveSparks'; spkInst.frustumCulled = false;
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < SPK_N; i++) { const a = (i / SPK_N) * Math.PI * 2; dummy.position.set(Math.cos(a) * 3.6, 0.002, Math.sin(a) * 3.6); dummy.scale.setScalar(0.001); dummy.updateMatrix(); spkInst.setMatrixAt(i, dummy.matrix); }
+  spkInst.instanceMatrix.needsUpdate = true; group.add(spkInst);
+  const GLINT_N = 14000, FF_N = 6000, MIST_N = 4000, TOT_G = GLINT_N + FF_N + MIST_N;
+  const gPos = new Float32Array(TOT_G * 3), gSeed = new Float32Array(TOT_G), gSize = new Float32Array(TOT_G), gKind = new Float32Array(TOT_G);
+  for (let i = 0; i < TOT_G; i++) {
+    if (i < GLINT_N) { const rad = 5.2 + Math.pow(rng(), 0.95) * 24.5, ang = rng.range(-Math.PI, Math.PI), px = Math.sin(ang) * rad, pz = Math.cos(ang) * rad; gPos[i * 3] = px; gPos[i * 3 + 1] = shoalHeightJS(px, pz) + 0.03; gPos[i * 3 + 2] = pz; gSize[i] = rng.range(0.038, 0.088); gKind[i] = 0.0; }
+    else if (i < GLINT_N + FF_N) { const rad = 2.6 + Math.pow(rng(), 0.82) * 16.0, ang = rng.range(-Math.PI, Math.PI); gPos[i * 3] = Math.sin(ang) * rad; gPos[i * 3 + 1] = rng.range(0.22, 2.8); gPos[i * 3 + 2] = Math.cos(ang) * rad; gSize[i] = rng.range(0.032, 0.072); gKind[i] = 1.0; }
+    else { gPos[i * 3] = rng.range(-12.0, 12.0); gPos[i * 3 + 1] = rng.range(0.4, 5.2); gPos[i * 3 + 2] = rng.range(-4.0, 16.0); gSize[i] = rng.range(0.08, 0.16); gKind[i] = 2.0; }
+    gSeed[i] = rng();
+  }
+  const gGeo = new THREE.BufferGeometry(); gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+  gGeo.setAttribute('aSeed', new THREE.BufferAttribute(gSeed, 1)); gGeo.setAttribute('aSize', new THREE.BufferAttribute(gSize, 1)); gGeo.setAttribute('aKind', new THREE.BufferAttribute(gKind, 1));
+  const gltUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.48 }, uFirefly: { value: pal.fireflyAmt }, uSunCol: { value: new THREE.Color(pal.sunCol) }, uCaustic: { value: new THREE.Color(pal.causticCol) } };
+  const gltPts = new THREE.Points(gGeo, new THREE.ShaderMaterial({ uniforms: gltUni, vertexShader: GLINT_VERT, fragmentShader: GLINT_FRAG, transparent: true, depthWrite: false }));
+  gltPts.name = 'SummerOceanGlintsAndFireflies'; group.add(gltPts);
+  function update(bus = {}) {
+    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0, climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
+    const mid = Number.isFinite(Number(bus.mid)) ? Math.max(0, Math.min(2, Number(bus.mid))) : 0.35, rawW = bus.wind !== undefined ? Number(bus.wind) : NaN;
+    const wind = Number.isFinite(rawW) ? Math.max(0, Math.min(2, rawW)) : (0.42 + 0.46 * climax + 0.15 * mid);
+    for (const uObj of [skyUni, watUni, spkUni, gltUni]) { uObj.uTime.value = t; uObj.uClimax.value = climax; if (uObj.uWind) uObj.uWind.value = wind; }
+  }
+  function setTheme(nextKey) {
+    if (!_hasTheme(nextKey)) return false;
+    themeKey = nextKey; const np = THEMES[themeKey], tx = ensurePanoTex(themeKey), has = panoReady[themeKey] || 0.0;
+    for (const uni of [skyUni, watUni, spkUni]) {
+      uni.uPano.value = tx; uni.uHasPano.value = has; uni.uSandLight.value.setHex(np.sandLight); uni.uSandShadow.value.setHex(np.sandShadow);
+      uni.uShallow.value.setHex(np.shallowCol); uni.uDeep.value.setHex(np.deepCol); uni.uFoam.value.setHex(np.foamCol); uni.uCaustic.value.setHex(np.causticCol);
+      uni.uTop.value.setHex(np.skyTop); uni.uHor.value.setHex(np.skyHor); uni.uSunDir.value.fromArray(np.sunDir); uni.uSunCol.value.setHex(np.sunCol);
+      uni.uFirefly.value = np.fireflyAmt; uni.uStarAmt.value = np.starAmt;
+    }
+    gltUni.uFirefly.value = np.fireflyAmt; gltUni.uSunCol.value.setHex(np.sunCol); gltUni.uCaustic.value.setHex(np.causticCol);
+    return true;
+  }
+  update({});
+  function dispose() {
+    disposed = true;
+    group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (Array.isArray(o.material)) o.material.forEach((m) => m && m.dispose()); else if (o.material) o.material.dispose(); });
+    for (const tx of ownedTextures) tx.dispose();
+    ownedTextures.clear();
+  }
+  return { group, update, setTheme, dispose };
+}
+// §2 底层贴图解析、程序化几何/噪声与 GLSL 着色器算子 --------------------------
 function _resolvePanoUrl(key) {
   const custom = typeof globalThis !== 'undefined' && globalThis.__SUMMER_TIDAL_PANO_URLS;
   if (custom && custom[key]) return custom[key];
   try { return new URL('./textures/summer_tidal_pano_' + key + '.jpg', import.meta.url).href; } catch (_) { return ''; }
 }
-async function _preloadAllPanos() {
-  if (typeof Image === 'undefined') return;
-  await Promise.all(PANO_KEYS.map((k) => new Promise((res) => {
-    const url = _resolvePanoUrl(k); if (!url) { res(); return; }
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = () => { _PRELOADED_IMGS[k] = img; if (typeof img.decode === 'function') img.decode().then(res, res); else res(); };
-    img.onerror = () => res(); img.src = url;
-  })));
-}
-_preloadAllPanos();
 function _buildOceanNoise(THREE, rng) {
   const N = 128, mask = N - 1, g0 = new Float32Array(N * N), g1 = new Float32Array(N * N); for (let i = 0; i < N * N; i++) { g0[i] = rng(); g1[i] = rng(); }
   const bilerp = (arr, fx, fy, per) => { const x0 = ((Math.floor(fx) % per) + per) % per, y0 = ((Math.floor(fy) % per) + per) % per, x1 = (x0 + 1) % per, y1 = (y0 + 1) % per, tx = fx - Math.floor(fx), ty = fy - Math.floor(fy), u = tx * tx * (3 - 2 * tx), v = ty * ty * (3 - 2 * ty); return (arr[y0 * N + x0] * (1 - u) + arr[y0 * N + x1] * u) * (1 - v) + (arr[y1 * N + x0] * (1 - u) + arr[y1 * N + x1] * u) * v; };
@@ -246,92 +333,4 @@ function _buildSparkQuadGeo(THREE) {
   for (const [a, b, c] of [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1]]) for (const i of [a, b, c]) { pos.push(pts[i][0], pts[i][1], pts[i][2]); uvs.push(pts[i][3], pts[i][4]); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2)); geo.computeVertexNormals(); return geo;
-}
-export function createStage(kit, opts = {}) {
-  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026);
-  let themeKey = _hasTheme(opts.theme) ? opts.theme : STAGE_META.default_theme, disposed = false;
-  const pal = THEMES[themeKey], group = new THREE.Group(); group.name = 'SummerCumulusTidalMirrorShoal';
-  const { noiseTex, blueTex } = _buildOceanNoise(THREE, kit.rng((opts.seed ?? 2026) ^ 0x4c91));
-  const fallbackTex = new THREE.DataTexture(new Uint8Array([154, 198, 224, 255]), 1, 1, THREE.RGBAFormat); fallbackTex.needsUpdate = true;
-  const ownedTextures = new Set([noiseTex, blueTex, fallbackTex]), panoTextures = {}, panoReady = {};
-  const ensurePanoTex = (k) => {
-    if (panoTextures[k]) return panoTextures[k];
-    if (_PRELOADED_IMGS[k]) { const tx = new THREE.Texture(_PRELOADED_IMGS[k]); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0; return tx; }
-    panoTextures[k] = fallbackTex; panoReady[k] = 0.0;
-    if (typeof Image !== 'undefined') { const u = _resolvePanoUrl(k); if (u) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { if (disposed) return; const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0; if (themeKey === k) for (const uObj of [skyUni, watUni, spkUni]) { uObj.uPano.value = tx; uObj.uHasPano.value = 1.0; } }; im.onerror = () => {}; im.src = u; } }
-    return panoTextures[k];
-  };
-  for (const k of PANO_KEYS) ensurePanoTex(k);
-  const initTex = panoTextures[themeKey], initHas = panoReady[themeKey] || 0.0;
-  const mkBaseUni = () => ({
-    uPano: { value: initTex }, uNoise: { value: noiseTex }, uBlue: { value: blueTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.48 },
-    uSandLight: { value: new THREE.Color(pal.sandLight) }, uSandShadow: { value: new THREE.Color(pal.sandShadow) },
-    uShallow: { value: new THREE.Color(pal.shallowCol) }, uDeep: { value: new THREE.Color(pal.deepCol) },
-    uFoam: { value: new THREE.Color(pal.foamCol) }, uCaustic: { value: new THREE.Color(pal.causticCol) },
-    uTop: { value: new THREE.Color(pal.skyTop) }, uHor: { value: new THREE.Color(pal.skyHor) },
-    uSunDir: { value: new THREE.Vector3().fromArray(pal.sunDir) }, uSunCol: { value: new THREE.Color(pal.sunCol) },
-    uFirefly: { value: pal.fireflyAmt }, uStarAmt: { value: pal.starAmt }
-  });
-  const skyUni = mkBaseUni();
-  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 40, 22), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
-  const watUni = mkBaseUni(), terGeo = new THREE.PlaneGeometry(80.0, 80.0, 126, 126); terGeo.rotateX(-Math.PI * 0.5);
-  const tPos = terGeo.attributes.position; for (let i = 0; i < tPos.count; i++) tPos.setY(i, shoalHeightJS(tPos.getX(i), tPos.getZ(i)));
-  terGeo.computeVertexNormals();
-  const waterMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: watUni, vertexShader: WATER_VERT, fragmentShader: WATER_FRAG }));
-  waterMesh.name = 'SummerTidalShoalMirror'; group.add(waterMesh);
-  const AIR_N = 3600, FOAM_N = 3600, SPK_N = AIR_N + FOAM_N;
-  const sGeo = _buildSparkQuadGeo(THREE), aOff = new Float32Array(SPK_N * 4), aPar = new Float32Array(SPK_N * 4);
-  for (let i = 0; i < SPK_N; i++) {
-    const isAir = i < AIR_N, seed = rng();
-    if (isAir) {
-      const rad = 5.4 + Math.pow(rng(), 0.82) * 14.5, ang = rng.range(-Math.PI, Math.PI), px = Math.cos(ang) * rad, pz = Math.sin(ang) * rad;
-      aOff[i * 4] = px; aOff[i * 4 + 1] = shoalHeightJS(px, pz); aOff[i * 4 + 2] = pz; aOff[i * 4 + 3] = rng.range(0.55, 1.15);
-      aPar[i * 4] = seed; aPar[i * 4 + 1] = 0.0; aPar[i * 4 + 2] = 0.0; aPar[i * 4 + 3] = 0.0;
-    } else {
-      const rad = 4.35 + Math.pow(rng(), 0.72) * 4.4, ang = rng.range(-Math.PI, Math.PI), px = Math.cos(ang) * rad, pz = Math.sin(ang) * rad;
-      aOff[i * 4] = px; aOff[i * 4 + 1] = shoalHeightJS(px, pz); aOff[i * 4 + 2] = pz; aOff[i * 4 + 3] = rng.range(0.85, 1.85);
-      aPar[i * 4] = seed; aPar[i * 4 + 1] = 0.0; aPar[i * 4 + 2] = 0.0; aPar[i * 4 + 3] = 1.0;
-    }
-  }
-  sGeo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(aOff, 4)); sGeo.setAttribute('aParams', new THREE.InstancedBufferAttribute(aPar, 4));
-  const spkUni = mkBaseUni(), spkInst = new THREE.InstancedMesh(sGeo, new THREE.ShaderMaterial({
-    uniforms: spkUni, vertexShader: SPARK3D_VERT, fragmentShader: SPARK3D_FRAG, side: THREE.DoubleSide, transparent: false, depthWrite: true, extensions: { derivatives: true }
-  }), SPK_N);
-  spkInst.name = 'SummerTidalWaveSparks'; spkInst.frustumCulled = false;
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < SPK_N; i++) { const a = (i / SPK_N) * Math.PI * 2; dummy.position.set(Math.cos(a) * 3.6, 0.002, Math.sin(a) * 3.6); dummy.scale.setScalar(0.001); dummy.updateMatrix(); spkInst.setMatrixAt(i, dummy.matrix); }
-  spkInst.instanceMatrix.needsUpdate = true; group.add(spkInst);
-  const GLINT_N = 14000, FF_N = 6000, MIST_N = 4000, TOT_G = GLINT_N + FF_N + MIST_N;
-  const gPos = new Float32Array(TOT_G * 3), gSeed = new Float32Array(TOT_G), gSize = new Float32Array(TOT_G), gKind = new Float32Array(TOT_G);
-  for (let i = 0; i < TOT_G; i++) {
-    if (i < GLINT_N) { const rad = 5.2 + Math.pow(rng(), 0.95) * 24.5, ang = rng.range(-Math.PI, Math.PI), px = Math.sin(ang) * rad, pz = Math.cos(ang) * rad; gPos[i * 3] = px; gPos[i * 3 + 1] = shoalHeightJS(px, pz) + 0.03; gPos[i * 3 + 2] = pz; gSize[i] = rng.range(0.038, 0.088); gKind[i] = 0.0; }
-    else if (i < GLINT_N + FF_N) { const rad = 2.6 + Math.pow(rng(), 0.82) * 16.0, ang = rng.range(-Math.PI, Math.PI); gPos[i * 3] = Math.sin(ang) * rad; gPos[i * 3 + 1] = rng.range(0.22, 2.8); gPos[i * 3 + 2] = Math.cos(ang) * rad; gSize[i] = rng.range(0.032, 0.072); gKind[i] = 1.0; }
-    else { gPos[i * 3] = rng.range(-12.0, 12.0); gPos[i * 3 + 1] = rng.range(0.4, 5.2); gPos[i * 3 + 2] = rng.range(-4.0, 16.0); gSize[i] = rng.range(0.08, 0.16); gKind[i] = 2.0; }
-    gSeed[i] = rng();
-  }
-  const gGeo = new THREE.BufferGeometry(); gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
-  gGeo.setAttribute('aSeed', new THREE.BufferAttribute(gSeed, 1)); gGeo.setAttribute('aSize', new THREE.BufferAttribute(gSize, 1)); gGeo.setAttribute('aKind', new THREE.BufferAttribute(gKind, 1));
-  const gltUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.48 }, uFirefly: { value: pal.fireflyAmt }, uSunCol: { value: new THREE.Color(pal.sunCol) }, uCaustic: { value: new THREE.Color(pal.causticCol) } };
-  const gltPts = new THREE.Points(gGeo, new THREE.ShaderMaterial({ uniforms: gltUni, vertexShader: GLINT_VERT, fragmentShader: GLINT_FRAG, transparent: true, depthWrite: false }));
-  gltPts.name = 'SummerOceanGlintsAndFireflies'; group.add(gltPts);
-  function update(bus = {}) {
-    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0, climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
-    const mid = Number.isFinite(Number(bus.mid)) ? Math.max(0, Math.min(2, Number(bus.mid))) : 0.35, rawW = bus.wind !== undefined ? Number(bus.wind) : NaN;
-    const wind = Number.isFinite(rawW) ? Math.max(0, Math.min(2, rawW)) : (0.42 + 0.46 * climax + 0.15 * mid);
-    for (const uObj of [skyUni, watUni, spkUni, gltUni]) { uObj.uTime.value = t; uObj.uClimax.value = climax; if (uObj.uWind) uObj.uWind.value = wind; }
-  }
-  function setTheme(nextKey) {
-    if (!_hasTheme(nextKey)) return false;
-    themeKey = nextKey; const np = THEMES[themeKey], tx = ensurePanoTex(themeKey), has = panoReady[themeKey] || 0.0;
-    for (const uni of [skyUni, watUni, spkUni]) {
-      uni.uPano.value = tx; uni.uHasPano.value = has; uni.uSandLight.value.setHex(np.sandLight); uni.uSandShadow.value.setHex(np.sandShadow);
-      uni.uShallow.value.setHex(np.shallowCol); uni.uDeep.value.setHex(np.deepCol); uni.uFoam.value.setHex(np.foamCol); uni.uCaustic.value.setHex(np.causticCol);
-      uni.uTop.value.setHex(np.skyTop); uni.uHor.value.setHex(np.skyHor); uni.uSunDir.value.fromArray(np.sunDir); uni.uSunCol.value.setHex(np.sunCol);
-      uni.uFirefly.value = np.fireflyAmt; uni.uStarAmt.value = np.starAmt;
-    }
-    gltUni.uFirefly.value = np.fireflyAmt; gltUni.uSunCol.value.setHex(np.sunCol); gltUni.uCaustic.value.setHex(np.causticCol);
-    return true;
-  }
-  update({});
-  return { group, update, setTheme, dispose: () => { disposed = true; for (const tx of ownedTextures) tx.dispose(); ownedTextures.clear(); } };
 }

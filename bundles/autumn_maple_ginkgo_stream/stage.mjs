@@ -5,7 +5,9 @@
  * - 地面 (AutumnKomorebiSlateAndStream): Y=0 错缝青苔湿河石舞池（动态木漏れ日流动日斑 + 雨洼镜面）与外环深镜秋溪及红叶流し浮叶带
  * - 层 1 (AutumnMapleGinkgo3DLeaves): 14,000 片真 3D 鞍形弯曲双树种落叶（7 裂鸡爪红枫 + 扇形缺口金黄银杏），fwidth() SDF 镂空 + depthWrite:true + 10k 空中涡旋翻滚 + 4k 平贴溪岸落叶毯
  * - 层 2 (AutumnKomorebiMotesAndCanopy): 18,000 远峡 R>12m 落叶幕 + 金秋光柱微尘 + 柔焦前景散景
+ * 流水线索引：§0 STAGE_META 与主题调色表 -> §1 createStage() 主干装配 -> §2 贴图/噪声/几何与 GLSL 算子
  */
+// §0 单一受控规则表（STAGE_META 与主题调色盘） --------------------------------
 export const STAGE_META = {
   id: 'autumn_maple_ginkgo_stream', title: '金秋 · 红枫银杏流霞涧 (AUTUMN · KOMOREBI MAPLE & GINKGO)',
   engine: 'vmd_stage_module_v1', topology: 'arena_360', deck_radius_m: 4.6,
@@ -28,23 +30,112 @@ const THEMES = {
     fog: 0x24344c, sunDir: [-0.28, 0.42, 0.86], sunCol: 0xc4dcff, moteAmt: 0.56, starAmt: 0.86
   }
 };
-const PANO_KEYS = ['komorebi_gold', 'crimson_dusk_gorge', 'autumn_moon_mist'], _PRELOADED_IMGS = {};
+const PANO_KEYS = ['komorebi_gold', 'crimson_dusk_gorge', 'autumn_moon_mist'];
 const _hasTheme = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(THEMES, k);
+// §1 主干装配函数 createStage() -----------------------------------------------
+export function createStage(kit, opts = {}) {
+  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026);
+  let themeKey = _hasTheme(opts.theme) ? opts.theme : STAGE_META.default_theme, disposed = false;
+  const pal = THEMES[themeKey], group = new THREE.Group(); group.name = 'AutumnMapleGinkgoStreamGorge';
+  const { noiseTex, blueTex } = _buildGorgeNoise(THREE, kit.rng((opts.seed ?? 2026) ^ 0x7e21));
+  const fallbackTex = new THREE.DataTexture(new Uint8Array([162, 128, 102, 255]), 1, 1, THREE.RGBAFormat); fallbackTex.needsUpdate = true;
+  const ownedTextures = new Set([noiseTex, blueTex, fallbackTex]), panoTextures = {}, panoReady = {};
+  const ensurePanoTex = (k) => {
+    if (panoTextures[k]) return panoTextures[k];
+    panoTextures[k] = fallbackTex; panoReady[k] = 0.0;
+    if (typeof Image !== 'undefined') { const u = _resolvePanoUrl(k); if (u) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { if (disposed) return; const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0; if (themeKey === k) for (const uObj of [skyUni, gndUni, lf3Uni]) { uObj.uPano.value = tx; uObj.uHasPano.value = 1.0; } }; im.onerror = () => {}; im.src = u; } }
+    return panoTextures[k];
+  };
+  for (const k of PANO_KEYS) ensurePanoTex(k);
+  const initTex = panoTextures[themeKey], initHas = panoReady[themeKey] || 0.0;
+  const mkBaseUni = () => ({
+    uPano: { value: initTex }, uNoise: { value: noiseTex }, uBlue: { value: blueTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.52 },
+    uStoneDark: { value: new THREE.Color(pal.stoneDark) }, uStoneWet: { value: new THREE.Color(pal.stoneWet) }, uMoss: { value: new THREE.Color(pal.mossCol) },
+    uWaterDeep: { value: new THREE.Color(pal.waterDeep) }, uWaterRim: { value: new THREE.Color(pal.waterRim) },
+    uMapleTip: { value: new THREE.Color(pal.mapleTip) }, uMapleBase: { value: new THREE.Color(pal.mapleBase) },
+    uGinkgoTip: { value: new THREE.Color(pal.ginkgoTip) }, uGinkgoBase: { value: new THREE.Color(pal.ginkgoBase) },
+    uTop: { value: new THREE.Color(pal.skyTop) }, uHor: { value: new THREE.Color(pal.skyHor) },
+    uSunDir: { value: new THREE.Vector3().fromArray(pal.sunDir) }, uSunCol: { value: new THREE.Color(pal.sunCol) }, uStarAmt: { value: pal.starAmt }
+  });
+  const skyUni = mkBaseUni();
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 40, 22), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
+  const gndUni = mkBaseUni(), terGeo = new THREE.PlaneGeometry(80.0, 80.0, 126, 126); terGeo.rotateX(-Math.PI * 0.5);
+  const tPos = terGeo.attributes.position; for (let i = 0; i < tPos.count; i++) tPos.setY(i, gorgeHeightJS(tPos.getX(i), tPos.getZ(i)));
+  terGeo.computeVertexNormals();
+  const groundMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: gndUni, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG }));
+  groundMesh.name = 'AutumnKomorebiSlateAndStream'; group.add(groundMesh);
+  const AIR_N = 10000, REST_N = 4000, LEAF_N = AIR_N + REST_N;
+  const lGeo3 = _buildCurvedLeafGeo(THREE), aOff = new Float32Array(LEAF_N * 4), aPar = new Float32Array(LEAF_N * 4);
+  for (let i = 0; i < LEAF_N; i++) {
+    const isAir = i < AIR_N, seed = rng();
+    if (isAir) {
+      const isNear = i < 2800;
+      aOff[i * 4] = isNear ? rng.range(-7.5, 7.5) : rng.range(-18.5, 18.5);
+      aOff[i * 4 + 1] = rng.range(0.15, isNear ? 6.5 : 10.8);
+      aOff[i * 4 + 2] = isNear ? rng.range(-4.5, 11.5) : rng.range(-7.5, 25.5);
+      aOff[i * 4 + 3] = rng.range(0.76, 1.38);
+      aPar[i * 4] = seed; aPar[i * 4 + 1] = rng.range(0.36, 0.78); aPar[i * 4 + 2] = rng.range(0.55, 1.32); aPar[i * 4 + 3] = 0.0;
+    } else {
+      const isRim = rng() < 0.36, rad = isRim ? rng.range(2.9, 4.6) : rng.range(5.0, 15.2), ang = rng.range(-Math.PI, Math.PI);
+      const px = Math.cos(ang) * rad, pz = Math.sin(ang) * rad;
+      aOff[i * 4] = px; aOff[i * 4 + 1] = gorgeHeightJS(px, pz) + 0.015; aOff[i * 4 + 2] = pz; aOff[i * 4 + 3] = rng.range(0.75, 1.28);
+      aPar[i * 4] = seed; aPar[i * 4 + 1] = 0.0; aPar[i * 4 + 2] = 0.0; aPar[i * 4 + 3] = 1.0;
+    }
+  }
+  lGeo3.setAttribute('aOffset', new THREE.InstancedBufferAttribute(aOff, 4)); lGeo3.setAttribute('aParams', new THREE.InstancedBufferAttribute(aPar, 4));
+  const lf3Uni = mkBaseUni(), lf3Inst = new THREE.InstancedMesh(lGeo3, new THREE.ShaderMaterial({
+    uniforms: lf3Uni, vertexShader: LEAF3D_VERT, fragmentShader: LEAF3D_FRAG, side: THREE.DoubleSide, transparent: false, depthWrite: true, extensions: { derivatives: true }
+  }), LEAF_N);
+  lf3Inst.name = 'AutumnMapleGinkgo3DLeaves'; lf3Inst.frustumCulled = false;
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < LEAF_N; i++) { const a = (i / LEAF_N) * Math.PI * 2; dummy.position.set(Math.cos(a) * 3.6, 0.002, Math.sin(a) * 3.6); dummy.scale.setScalar(0.001); dummy.updateMatrix(); lf3Inst.setMatrixAt(i, dummy.matrix); }
+  lf3Inst.instanceMatrix.needsUpdate = true; group.add(lf3Inst);
+  const FAR_N = 12000, MOTE_N = 4000, BOK_N = 2000, TOT_M = FAR_N + MOTE_N + BOK_N;
+  const mPos = new Float32Array(TOT_M * 3), mSeed = new Float32Array(TOT_M), mSize = new Float32Array(TOT_M), mKind = new Float32Array(TOT_M);
+  for (let i = 0; i < TOT_M; i++) {
+    if (i < FAR_N) { const rad = 16.0 + Math.pow(rng(), 1.1) * 14.0, ang = rng.range(-Math.PI, Math.PI); mPos[i * 3] = Math.sin(ang) * rad; mPos[i * 3 + 1] = rng.range(0.3, 6.2); mPos[i * 3 + 2] = Math.cos(ang) * rad; mSize[i] = rng.range(0.055, 0.11); mKind[i] = 0.0; }
+    else if (i < FAR_N + MOTE_N) { const rad = 2.6 + Math.pow(rng(), 0.85) * 18.0, ang = rng.range(-Math.PI, Math.PI); mPos[i * 3] = Math.sin(ang) * rad; mPos[i * 3 + 1] = rng.range(0.35, 5.4); mPos[i * 3 + 2] = Math.cos(ang) * rad; mSize[i] = rng.range(0.032, 0.068); mKind[i] = 1.0; }
+    else { mPos[i * 3] = rng.range(-7.5, 7.5); mPos[i * 3 + 1] = rng.range(0.35, 5.4); mPos[i * 3 + 2] = rng.range(-5.5, 4.5); mSize[i] = rng.range(0.075, 0.155); mKind[i] = 2.0; }
+    mSeed[i] = rng();
+  }
+  const mGeo = new THREE.BufferGeometry(); mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
+  mGeo.setAttribute('aSeed', new THREE.BufferAttribute(mSeed, 1)); mGeo.setAttribute('aSize', new THREE.BufferAttribute(mSize, 1)); mGeo.setAttribute('aKind', new THREE.BufferAttribute(mKind, 1));
+  const mtUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.52 }, uMoteAmt: { value: pal.moteAmt }, uMapleTip: { value: new THREE.Color(pal.mapleTip) }, uGinkgoTip: { value: new THREE.Color(pal.ginkgoTip) }, uSunCol: { value: new THREE.Color(pal.sunCol) } };
+  const mtPts = new THREE.Points(mGeo, new THREE.ShaderMaterial({ uniforms: mtUni, vertexShader: MOTE_VERT, fragmentShader: MOTE_FRAG, transparent: true, depthWrite: false }));
+  mtPts.name = 'AutumnKomorebiMotesAndCanopy'; group.add(mtPts);
+  function update(bus = {}) {
+    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0, climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
+    const mid = Number.isFinite(Number(bus.mid)) ? Math.max(0, Math.min(2, Number(bus.mid))) : 0.35, rawW = bus.wind !== undefined ? Number(bus.wind) : NaN;
+    const wind = Number.isFinite(rawW) ? Math.max(0, Math.min(2, rawW)) : (0.48 + 0.52 * climax + 0.16 * mid);
+    for (const uObj of [skyUni, gndUni, lf3Uni, mtUni]) { uObj.uTime.value = t; uObj.uClimax.value = climax; if (uObj.uWind) uObj.uWind.value = wind; }
+  }
+  function setTheme(nextKey) {
+    if (!_hasTheme(nextKey)) return false;
+    themeKey = nextKey; const np = THEMES[themeKey], tx = ensurePanoTex(themeKey), has = panoReady[themeKey] || 0.0;
+    for (const uni of [skyUni, gndUni, lf3Uni]) {
+      uni.uPano.value = tx; uni.uHasPano.value = has; uni.uStoneDark.value.setHex(np.stoneDark); uni.uStoneWet.value.setHex(np.stoneWet);
+      uni.uMoss.value.setHex(np.mossCol); uni.uWaterDeep.value.setHex(np.waterDeep); uni.uWaterRim.value.setHex(np.waterRim);
+      uni.uMapleTip.value.setHex(np.mapleTip); uni.uMapleBase.value.setHex(np.mapleBase); uni.uGinkgoTip.value.setHex(np.ginkgoTip); uni.uGinkgoBase.value.setHex(np.ginkgoBase);
+      uni.uTop.value.setHex(np.skyTop); uni.uHor.value.setHex(np.skyHor); uni.uSunDir.value.fromArray(np.sunDir); uni.uSunCol.value.setHex(np.sunCol); uni.uStarAmt.value = np.starAmt;
+    }
+    mtUni.uMoteAmt.value = np.moteAmt; mtUni.uMapleTip.value.setHex(np.mapleTip); mtUni.uGinkgoTip.value.setHex(np.ginkgoTip); mtUni.uSunCol.value.setHex(np.sunCol);
+    return true;
+  }
+  update({});
+  function dispose() {
+    disposed = true;
+    group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (Array.isArray(o.material)) o.material.forEach((m) => m && m.dispose()); else if (o.material) o.material.dispose(); });
+    for (const tx of ownedTextures) tx.dispose();
+    ownedTextures.clear();
+  }
+  return { group, update, setTheme, dispose };
+}
+// §2 底层贴图解析、程序化几何/噪声与 GLSL 着色器算子 --------------------------
 function _resolvePanoUrl(key) {
   const custom = typeof globalThis !== 'undefined' && globalThis.__AUTUMN_GORGE_PANO_URLS;
   if (custom && custom[key]) return custom[key];
   try { return new URL('./textures/autumn_gorge_pano_' + key + '.jpg', import.meta.url).href; } catch (_) { return ''; }
 }
-async function _preloadAllPanos() {
-  if (typeof Image === 'undefined') return;
-  await Promise.all(PANO_KEYS.map((k) => new Promise((res) => {
-    const url = _resolvePanoUrl(k); if (!url) { res(); return; }
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = () => { _PRELOADED_IMGS[k] = img; if (typeof img.decode === 'function') img.decode().then(res, res); else res(); };
-    img.onerror = () => res(); img.src = url;
-  })));
-}
-_preloadAllPanos();
 function _buildGorgeNoise(THREE, rng) {
   const N = 128, mask = N - 1, g0 = new Float32Array(N * N), g1 = new Float32Array(N * N); for (let i = 0; i < N * N; i++) { g0[i] = rng(); g1[i] = rng(); }
   const bilerp = (arr, fx, fy, per) => { const x0 = ((Math.floor(fx) % per) + per) % per, y0 = ((Math.floor(fy) % per) + per) % per, x1 = (x0 + 1) % per, y1 = (y0 + 1) % per, tx = fx - Math.floor(fx), ty = fy - Math.floor(fy), u = tx * tx * (3 - 2 * tx), v = ty * ty * (3 - 2 * ty); return (arr[y0 * N + x0] * (1 - u) + arr[y0 * N + x1] * u) * (1 - v) + (arr[y1 * N + x0] * (1 - u) + arr[y1 * N + x1] * u) * v; };
@@ -252,96 +343,4 @@ function _buildCurvedLeafGeo(THREE) {
   for (const [a, b, c] of [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1]]) for (const i of [a, b, c]) { pos.push(pts[i][0], pts[i][1], pts[i][2]); uvs.push(pts[i][3], pts[i][4]); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2)); geo.computeVertexNormals(); return geo;
-}
-export function createStage(kit, opts = {}) {
-  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026);
-  let themeKey = _hasTheme(opts.theme) ? opts.theme : STAGE_META.default_theme, disposed = false;
-  const pal = THEMES[themeKey], group = new THREE.Group(); group.name = 'AutumnMapleGinkgoStreamGorge';
-  const { noiseTex, blueTex } = _buildGorgeNoise(THREE, kit.rng((opts.seed ?? 2026) ^ 0x7e21));
-  const fallbackTex = new THREE.DataTexture(new Uint8Array([162, 128, 102, 255]), 1, 1, THREE.RGBAFormat); fallbackTex.needsUpdate = true;
-  const ownedTextures = new Set([noiseTex, blueTex, fallbackTex]), panoTextures = {}, panoReady = {};
-  const ensurePanoTex = (k) => {
-    if (panoTextures[k]) return panoTextures[k];
-    if (_PRELOADED_IMGS[k]) { const tx = new THREE.Texture(_PRELOADED_IMGS[k]); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0; return tx; }
-    panoTextures[k] = fallbackTex; panoReady[k] = 0.0;
-    if (typeof Image !== 'undefined') { const u = _resolvePanoUrl(k); if (u) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { if (disposed) return; const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0; if (themeKey === k) for (const uObj of [skyUni, gndUni, lf3Uni]) { uObj.uPano.value = tx; uObj.uHasPano.value = 1.0; } }; im.onerror = () => {}; im.src = u; } }
-    return panoTextures[k];
-  };
-  for (const k of PANO_KEYS) ensurePanoTex(k);
-  const initTex = panoTextures[themeKey], initHas = panoReady[themeKey] || 0.0;
-  const mkBaseUni = () => ({
-    uPano: { value: initTex }, uNoise: { value: noiseTex }, uBlue: { value: blueTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.52 },
-    uStoneDark: { value: new THREE.Color(pal.stoneDark) }, uStoneWet: { value: new THREE.Color(pal.stoneWet) }, uMoss: { value: new THREE.Color(pal.mossCol) },
-    uWaterDeep: { value: new THREE.Color(pal.waterDeep) }, uWaterRim: { value: new THREE.Color(pal.waterRim) },
-    uMapleTip: { value: new THREE.Color(pal.mapleTip) }, uMapleBase: { value: new THREE.Color(pal.mapleBase) },
-    uGinkgoTip: { value: new THREE.Color(pal.ginkgoTip) }, uGinkgoBase: { value: new THREE.Color(pal.ginkgoBase) },
-    uTop: { value: new THREE.Color(pal.skyTop) }, uHor: { value: new THREE.Color(pal.skyHor) },
-    uSunDir: { value: new THREE.Vector3().fromArray(pal.sunDir) }, uSunCol: { value: new THREE.Color(pal.sunCol) }, uStarAmt: { value: pal.starAmt }
-  });
-  const skyUni = mkBaseUni();
-  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 40, 22), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
-  const gndUni = mkBaseUni(), terGeo = new THREE.PlaneGeometry(80.0, 80.0, 126, 126); terGeo.rotateX(-Math.PI * 0.5);
-  const tPos = terGeo.attributes.position; for (let i = 0; i < tPos.count; i++) tPos.setY(i, gorgeHeightJS(tPos.getX(i), tPos.getZ(i)));
-  terGeo.computeVertexNormals();
-  const groundMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: gndUni, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG }));
-  groundMesh.name = 'AutumnKomorebiSlateAndStream'; group.add(groundMesh);
-  const AIR_N = 10000, REST_N = 4000, LEAF_N = AIR_N + REST_N;
-  const lGeo3 = _buildCurvedLeafGeo(THREE), aOff = new Float32Array(LEAF_N * 4), aPar = new Float32Array(LEAF_N * 4);
-  for (let i = 0; i < LEAF_N; i++) {
-    const isAir = i < AIR_N, seed = rng();
-    if (isAir) {
-      const isNear = i < 2800;
-      aOff[i * 4] = isNear ? rng.range(-7.5, 7.5) : rng.range(-18.5, 18.5);
-      aOff[i * 4 + 1] = rng.range(0.15, isNear ? 6.5 : 10.8);
-      aOff[i * 4 + 2] = isNear ? rng.range(-4.5, 11.5) : rng.range(-7.5, 25.5);
-      aOff[i * 4 + 3] = rng.range(0.76, 1.38);
-      aPar[i * 4] = seed; aPar[i * 4 + 1] = rng.range(0.36, 0.78); aPar[i * 4 + 2] = rng.range(0.55, 1.32); aPar[i * 4 + 3] = 0.0;
-    } else {
-      const isRim = rng() < 0.36, rad = isRim ? rng.range(2.9, 4.6) : rng.range(5.0, 15.2), ang = rng.range(-Math.PI, Math.PI);
-      const px = Math.cos(ang) * rad, pz = Math.sin(ang) * rad;
-      aOff[i * 4] = px; aOff[i * 4 + 1] = gorgeHeightJS(px, pz) + 0.015; aOff[i * 4 + 2] = pz; aOff[i * 4 + 3] = rng.range(0.75, 1.28);
-      aPar[i * 4] = seed; aPar[i * 4 + 1] = 0.0; aPar[i * 4 + 2] = 0.0; aPar[i * 4 + 3] = 1.0;
-    }
-  }
-  lGeo3.setAttribute('aOffset', new THREE.InstancedBufferAttribute(aOff, 4)); lGeo3.setAttribute('aParams', new THREE.InstancedBufferAttribute(aPar, 4));
-  const lf3Uni = mkBaseUni(), lf3Inst = new THREE.InstancedMesh(lGeo3, new THREE.ShaderMaterial({
-    uniforms: lf3Uni, vertexShader: LEAF3D_VERT, fragmentShader: LEAF3D_FRAG, side: THREE.DoubleSide, transparent: false, depthWrite: true, extensions: { derivatives: true }
-  }), LEAF_N);
-  lf3Inst.name = 'AutumnMapleGinkgo3DLeaves'; lf3Inst.frustumCulled = false;
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < LEAF_N; i++) { const a = (i / LEAF_N) * Math.PI * 2; dummy.position.set(Math.cos(a) * 3.6, 0.002, Math.sin(a) * 3.6); dummy.scale.setScalar(0.001); dummy.updateMatrix(); lf3Inst.setMatrixAt(i, dummy.matrix); }
-  lf3Inst.instanceMatrix.needsUpdate = true; group.add(lf3Inst);
-  const FAR_N = 12000, MOTE_N = 4000, BOK_N = 2000, TOT_M = FAR_N + MOTE_N + BOK_N;
-  const mPos = new Float32Array(TOT_M * 3), mSeed = new Float32Array(TOT_M), mSize = new Float32Array(TOT_M), mKind = new Float32Array(TOT_M);
-  for (let i = 0; i < TOT_M; i++) {
-    if (i < FAR_N) { const rad = 16.0 + Math.pow(rng(), 1.1) * 14.0, ang = rng.range(-Math.PI, Math.PI); mPos[i * 3] = Math.sin(ang) * rad; mPos[i * 3 + 1] = rng.range(0.3, 6.2); mPos[i * 3 + 2] = Math.cos(ang) * rad; mSize[i] = rng.range(0.055, 0.11); mKind[i] = 0.0; }
-    else if (i < FAR_N + MOTE_N) { const rad = 2.6 + Math.pow(rng(), 0.85) * 18.0, ang = rng.range(-Math.PI, Math.PI); mPos[i * 3] = Math.sin(ang) * rad; mPos[i * 3 + 1] = rng.range(0.35, 5.4); mPos[i * 3 + 2] = Math.cos(ang) * rad; mSize[i] = rng.range(0.032, 0.068); mKind[i] = 1.0; }
-    else { mPos[i * 3] = rng.range(-7.5, 7.5); mPos[i * 3 + 1] = rng.range(0.35, 5.4); mPos[i * 3 + 2] = rng.range(-5.5, 4.5); mSize[i] = rng.range(0.075, 0.155); mKind[i] = 2.0; }
-    mSeed[i] = rng();
-  }
-  const mGeo = new THREE.BufferGeometry(); mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
-  mGeo.setAttribute('aSeed', new THREE.BufferAttribute(mSeed, 1)); mGeo.setAttribute('aSize', new THREE.BufferAttribute(mSize, 1)); mGeo.setAttribute('aKind', new THREE.BufferAttribute(mKind, 1));
-  const mtUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.52 }, uMoteAmt: { value: pal.moteAmt }, uMapleTip: { value: new THREE.Color(pal.mapleTip) }, uGinkgoTip: { value: new THREE.Color(pal.ginkgoTip) }, uSunCol: { value: new THREE.Color(pal.sunCol) } };
-  const mtPts = new THREE.Points(mGeo, new THREE.ShaderMaterial({ uniforms: mtUni, vertexShader: MOTE_VERT, fragmentShader: MOTE_FRAG, transparent: true, depthWrite: false }));
-  mtPts.name = 'AutumnKomorebiMotesAndCanopy'; group.add(mtPts);
-  function update(bus = {}) {
-    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0, climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
-    const mid = Number.isFinite(Number(bus.mid)) ? Math.max(0, Math.min(2, Number(bus.mid))) : 0.35, rawW = bus.wind !== undefined ? Number(bus.wind) : NaN;
-    const wind = Number.isFinite(rawW) ? Math.max(0, Math.min(2, rawW)) : (0.48 + 0.52 * climax + 0.16 * mid);
-    for (const uObj of [skyUni, gndUni, lf3Uni, mtUni]) { uObj.uTime.value = t; uObj.uClimax.value = climax; if (uObj.uWind) uObj.uWind.value = wind; }
-  }
-  function setTheme(nextKey) {
-    if (!_hasTheme(nextKey)) return false;
-    themeKey = nextKey; const np = THEMES[themeKey], tx = ensurePanoTex(themeKey), has = panoReady[themeKey] || 0.0;
-    for (const uni of [skyUni, gndUni, lf3Uni]) {
-      uni.uPano.value = tx; uni.uHasPano.value = has; uni.uStoneDark.value.setHex(np.stoneDark); uni.uStoneWet.value.setHex(np.stoneWet);
-      uni.uMoss.value.setHex(np.mossCol); uni.uWaterDeep.value.setHex(np.waterDeep); uni.uWaterRim.value.setHex(np.waterRim);
-      uni.uMapleTip.value.setHex(np.mapleTip); uni.uMapleBase.value.setHex(np.mapleBase); uni.uGinkgoTip.value.setHex(np.ginkgoTip); uni.uGinkgoBase.value.setHex(np.ginkgoBase);
-      uni.uTop.value.setHex(np.skyTop); uni.uHor.value.setHex(np.skyHor); uni.uSunDir.value.fromArray(np.sunDir); uni.uSunCol.value.setHex(np.sunCol); uni.uStarAmt.value = np.starAmt;
-    }
-    mtUni.uMoteAmt.value = np.moteAmt; mtUni.uMapleTip.value.setHex(np.mapleTip); mtUni.uGinkgoTip.value.setHex(np.ginkgoTip); mtUni.uSunCol.value.setHex(np.sunCol);
-    return true;
-  }
-  update({});
-  return { group, update, setTheme, dispose: () => { disposed = true; for (const tx of ownedTextures) tx.dispose(); ownedTextures.clear(); } };
 }

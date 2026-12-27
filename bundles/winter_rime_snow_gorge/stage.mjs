@@ -3,7 +3,9 @@
  * 凛冬雾凇雪峡 · 千树雾凇、软雪山谷与钟摆变速鹅毛大雪（WINTER · RIME SNOW GORGE · StageHost SDK v1.2 · 纯自然零建筑）
  * 无满月抢戏，专注表现冬之“雪”的体量与空气阻力呼吸感：定制 360° 雾凇松林峡谷环景 + Oren-Nayar 新雪绒面地形 +
  * 48,000 颗新雪微晶/雾凇晶簇/阵风雪脊烟羽 + 12,000 颗钟摆变速六棱鹅毛飞雪，零建筑构件。
+ * 流水线索引：§0 STAGE_META 与主题调色表 -> §1 createStage() 主干装配 -> §2 贴图/噪声/几何与 GLSL 算子
  */
+// §0 单一受控规则表（STAGE_META 与主题调色盘） --------------------------------
 export const STAGE_META = {
   id: 'winter_rime_snow_gorge',
   title: '凛冬雾凇雪峡 · 千树雾凇与变速鹅毛大雪 (WINTER · RIME SNOW GORGE)',
@@ -29,23 +31,124 @@ const THEMES = {
     glint: 0xfff6ee, gullyDeep: 0x32385a, gullyRim: 0xe6b4b0, fog: 0x988896, sunDir: [-0.28, 0.24, 0.93]
   }
 };
-const PANO_KEYS = ['silver_rime_mist', 'twilight_heavy_snow', 'amber_first_clear'], _PRELOADED_IMGS = {};
+const PANO_KEYS = ['silver_rime_mist', 'twilight_heavy_snow', 'amber_first_clear'];
+const _hasTheme = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(THEMES, k);
+// §1 主干装配函数 createStage() -----------------------------------------------
+export function createStage(kit, opts = {}) {
+  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026);
+  let themeKey = _hasTheme(opts.theme) ? opts.theme : STAGE_META.default_theme, disposed = false;
+  const pal = THEMES[themeKey], group = new THREE.Group(); group.name = 'WinterRimeSnowGorgeWilderness';
+  const fallbackTex = new THREE.DataTexture(new Uint8Array([163, 184, 204, 255]), 1, 1, THREE.RGBAFormat); fallbackTex.needsUpdate = true;
+  const ownedTextures = new Set([fallbackTex]), panoTextures = {}, panoReady = {};
+  const ensurePanoTex = (k) => {
+    if (panoTextures[k]) return panoTextures[k];
+    panoTextures[k] = fallbackTex; panoReady[k] = 0.0;
+    if (typeof Image !== 'undefined') {
+      const u = _resolvePanoUrl(k);
+      if (u) {
+        const im = new Image(); im.crossOrigin = 'anonymous';
+        im.onload = () => {
+          if (disposed) return;
+          const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping;
+          tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true;
+          ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0;
+          if (themeKey === k) { skyUni.uPano.value = tx; skyUni.uHasPano.value = 1.0; terrainUni.uPano.value = tx; terrainUni.uHasPano.value = 1.0; }
+        };
+        im.onerror = () => {}; im.src = u;
+      }
+    }
+    return panoTextures[k];
+  };
+  for (const k of PANO_KEYS) ensurePanoTex(k);
+  const initTex = panoTextures[themeKey], initHas = panoReady[themeKey] || 0.0;
+  const skyUni = { uPano: { value: initTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 },
+    uTop: { value: new THREE.Color(pal.skyTop) }, uHor: { value: new THREE.Color(pal.skyHor) }, uLit: { value: new THREE.Color(pal.snowLit) } };
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 56, 32), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
+  const terrainUni = {
+    uPano: { value: initTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 },
+    uLit: { value: new THREE.Color(pal.snowLit) }, uShade: { value: new THREE.Color(pal.snowShade) }, uSss: { value: new THREE.Color(pal.snowSss) },
+    uGlint: { value: new THREE.Color(pal.glint) }, uGullyDeep: { value: new THREE.Color(pal.gullyDeep) }, uGullyRim: { value: new THREE.Color(pal.gullyRim) },
+    uFog: { value: new THREE.Color(pal.fog) }, uHor: { value: new THREE.Color(pal.skyHor) }, uSunDir: { value: new THREE.Vector3().fromArray(pal.sunDir) }
+  };
+  const terGeo = new THREE.PlaneGeometry(80.0, 80.0, 200, 200); terGeo.rotateX(-Math.PI * 0.5);
+  const tPos = terGeo.attributes.position;
+  for (let i = 0; i < tPos.count; i++) tPos.setY(i, gorgeHeightJS(tPos.getX(i), tPos.getZ(i)));
+  terGeo.computeVertexNormals();
+  const terrainMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: terrainUni, vertexShader: TERRAIN_VERT, fragmentShader: TERRAIN_FRAG }));
+  terrainMesh.name = 'WinterRimeSnowGorgeTerrain'; group.add(terrainMesh);
+
+  const MANTLE_P = 22000, PLUME_P = 20000, RIME_P = 6000, TOT_RIME = MANTLE_P + PLUME_P + RIME_P;
+  const cPos = new Float32Array(TOT_RIME * 3), cSeed = new Float32Array(TOT_RIME), cSize = new Float32Array(TOT_RIME), cKind = new Float32Array(TOT_RIME), cSun = new Float32Array(TOT_RIME);
+  const sDirN = new THREE.Vector3().fromArray(pal.sunDir).normalize();
+  for (let i = 0; i < TOT_RIME; i++) {
+    const isPlume = i >= MANTLE_P && i < MANTLE_P + PLUME_P, isRime = i >= MANTLE_P + PLUME_P;
+    const minR = isRime ? 3.8 : 0.2;
+    const rad = minR + Math.pow(rng(), 1.15) * (33.0 - minR), rawA = rng.range(-Math.PI, Math.PI), ang = rawA - 0.38 * Math.sin(rawA);
+    const gx = Math.sin(ang) * rad, gz = Math.cos(ang) * rad, gy = gorgeHeightJS(gx, gz);
+    const hs = gorgeHeightJS(gx + sDirN.x * 1.8, gz + sDirN.z * 1.8), sv = Math.max(0.18, Math.min(1.0, 1.0 - Math.max(0.0, hs - (gy + sDirN.y * 1.2)) * 1.15));
+    cPos[i * 3] = gx; cPos[i * 3 + 1] = gy + (isRime ? rng.range(0.06, 0.42) : rng.range(0.008, 0.04)); cPos[i * 3 + 2] = gz;
+    cSeed[i] = rng(); cSize[i] = isRime ? rng.range(0.055, 0.115) : rng.range(0.022, 0.052);
+    cKind[i] = isRime ? 3.0 : (isPlume ? 2.0 : 0.0); cSun[i] = sv;
+  }
+  const rimeGeo = new THREE.BufferGeometry();
+  rimeGeo.setAttribute('position', new THREE.BufferAttribute(cPos, 3)); rimeGeo.setAttribute('aSeed', new THREE.BufferAttribute(cSeed, 1));
+  rimeGeo.setAttribute('aSize', new THREE.BufferAttribute(cSize, 1)); rimeGeo.setAttribute('aKind', new THREE.BufferAttribute(cKind, 1));
+  rimeGeo.setAttribute('aSun', new THREE.BufferAttribute(cSun, 1));
+  const rimeUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.58 },
+    uLit: { value: new THREE.Color(pal.snowLit) }, uShade: { value: new THREE.Color(pal.snowShade) }, uGlint: { value: new THREE.Color(pal.glint) }, uFog: { value: new THREE.Color(pal.fog) } };
+  const rimePoints = new THREE.Points(rimeGeo, new THREE.ShaderMaterial({ uniforms: rimeUni, vertexShader: RIME_VERT, fragmentShader: RIME_FRAG, transparent: true, depthWrite: false }));
+  rimePoints.name = 'RimeFrostCrystalsAndSnowPlumes'; group.add(rimePoints);
+
+  const HERO_N = 2600, MID_N = 6800, SPIN_N = 2600, TOT_FALL = HERO_N + MID_N + SPIN_N;
+  const fPos = new Float32Array(TOT_FALL * 3), fSeed = new Float32Array(TOT_FALL), fSize = new Float32Array(TOT_FALL), fLayer = new Float32Array(TOT_FALL);
+  for (let k = 0; k < TOT_FALL; k++) {
+    const isSpin = k >= HERO_N + MID_N, isHero = k < HERO_N, fx = rng.range(-24.0, 24.0), fz = rng.range(-10.0, 34.0);
+    fPos[k * 3] = fx; fPos[k * 3 + 1] = isSpin ? (gorgeHeightJS(fx, fz) + 0.14) : rng.range(0.0, 15.0); fPos[k * 3 + 2] = fz;
+    fSeed[k] = rng(); fSize[k] = isSpin ? rng.range(0.052, 0.105) : (isHero ? rng.range(0.125, 0.240) : rng.range(0.055, 0.110));
+    fLayer[k] = isSpin ? 2.0 : (isHero ? 0.0 : 1.0);
+  }
+  const fallGeo = new THREE.BufferGeometry();
+  fallGeo.setAttribute('position', new THREE.BufferAttribute(fPos, 3)); fallGeo.setAttribute('aSeed', new THREE.BufferAttribute(fSeed, 1));
+  fallGeo.setAttribute('aSize', new THREE.BufferAttribute(fSize, 1)); fallGeo.setAttribute('aLayer', new THREE.BufferAttribute(fLayer, 1));
+  const fallUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.58 },
+    uLit: { value: new THREE.Color(pal.snowLit) }, uGlint: { value: new THREE.Color(pal.glint) }, uFog: { value: new THREE.Color(pal.fog) } };
+  const fallPoints = new THREE.Points(fallGeo, new THREE.ShaderMaterial({ uniforms: fallUni, vertexShader: FEATHER_VERT, fragmentShader: FEATHER_FRAG, transparent: true, depthWrite: false }));
+  fallPoints.name = 'PendulumFeatherSnowfall'; group.add(fallPoints);
+
+  function update(bus = {}) {
+    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0;
+    const climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
+    const mid = Number.isFinite(Number(bus.mid)) ? Math.max(0, Math.min(2, Number(bus.mid))) : 0.35;
+    const rawW = bus.wind !== undefined ? Number(bus.wind) : NaN;
+    const wind = Number.isFinite(rawW) ? Math.max(0, Math.min(2, rawW)) : (0.50 + 0.52 * climax + 0.16 * mid);
+    for (const uObj of [skyUni, terrainUni, rimeUni, fallUni]) { uObj.uTime.value = t; uObj.uClimax.value = climax; if (uObj.uWind) uObj.uWind.value = wind; }
+  }
+  function setTheme(nextKey) {
+    if (!_hasTheme(nextKey)) return false;
+    themeKey = nextKey; const np = THEMES[themeKey], tx = ensurePanoTex(themeKey), has = panoReady[themeKey] || 0.0;
+    skyUni.uPano.value = tx; skyUni.uHasPano.value = has; skyUni.uTop.value.setHex(np.skyTop); skyUni.uHor.value.setHex(np.skyHor); skyUni.uLit.value.setHex(np.snowLit);
+    terrainUni.uPano.value = tx; terrainUni.uHasPano.value = has; terrainUni.uLit.value.setHex(np.snowLit); terrainUni.uShade.value.setHex(np.snowShade);
+    terrainUni.uSss.value.setHex(np.snowSss); terrainUni.uGlint.value.setHex(np.glint); terrainUni.uGullyDeep.value.setHex(np.gullyDeep);
+    terrainUni.uGullyRim.value.setHex(np.gullyRim); terrainUni.uFog.value.setHex(np.fog); terrainUni.uHor.value.setHex(np.skyHor); terrainUni.uSunDir.value.fromArray(np.sunDir);
+    for (const uni of [rimeUni, fallUni]) { uni.uLit.value.setHex(np.snowLit); uni.uGlint.value.setHex(np.glint); uni.uFog.value.setHex(np.fog); }
+    rimeUni.uShade.value.setHex(np.snowShade);
+    return true;
+  }
+  update({});
+  function dispose() {
+    disposed = true;
+    group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (Array.isArray(o.material)) o.material.forEach((m) => m && m.dispose()); else if (o.material) o.material.dispose(); });
+    for (const tx of ownedTextures) tx.dispose();
+    ownedTextures.clear();
+  }
+  return { group, update, setTheme, dispose };
+}
+// §2 底层贴图解析、程序化几何/噪声与 GLSL 着色器算子 --------------------------
 function _resolvePanoUrl(key) {
   const custom = typeof globalThis !== 'undefined' && globalThis.__WINTER_SNOW_PANO_URLS;
   if (custom && custom[key]) return custom[key];
   try { return new URL('./textures/winter_snow_pano_' + key + '.jpg', import.meta.url).href; } catch (_) { return ''; }
 }
-async function _preloadAllPanos() {
-  if (typeof Image === 'undefined') return;
-  await Promise.all(PANO_KEYS.map((k) => new Promise((res) => {
-    const url = _resolvePanoUrl(k); if (!url) { res(); return; }
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = () => { _PRELOADED_IMGS[k] = img; if (typeof img.decode === 'function') img.decode().then(res, res); else res(); };
-    img.onerror = () => res(); img.src = url;
-  })));
-}
-_preloadAllPanos();
-
 function gullyCenterJS(z) { return 1.45 * Math.sin(z * 0.14 - 0.5) - 0.45; }
 function gorgeHeightJS(x, z) {
   const r = Math.hypot(x, z);
@@ -210,112 +313,3 @@ const FEATHER_FRAG = `
     float fogF = clamp(1.0 - exp(-0.00042 * vCamDist * vCamDist), 0.0, 1.0);
     gl_FragColor = vec4(mix(mix(uLit, uGlint, 0.80), uFog, fogF * 0.35), a);
   }`;
-
-const _hasTheme = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(THEMES, k);
-export function createStage(kit, opts = {}) {
-  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026);
-  let themeKey = _hasTheme(opts.theme) ? opts.theme : STAGE_META.default_theme, disposed = false;
-  const pal = THEMES[themeKey], group = new THREE.Group(); group.name = 'WinterRimeSnowGorgeWilderness';
-  const fallbackTex = new THREE.DataTexture(new Uint8Array([163, 184, 204, 255]), 1, 1, THREE.RGBAFormat); fallbackTex.needsUpdate = true;
-  const ownedTextures = new Set([fallbackTex]), panoTextures = {}, panoReady = {};
-  const ensurePanoTex = (k) => {
-    if (panoTextures[k]) return panoTextures[k];
-    if (_PRELOADED_IMGS[k]) {
-      const tx = new THREE.Texture(_PRELOADED_IMGS[k]); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping;
-      tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0; return tx;
-    }
-    panoTextures[k] = fallbackTex; panoReady[k] = 0.0;
-    if (typeof Image !== 'undefined') {
-      const u = _resolvePanoUrl(k);
-      if (u) {
-        const im = new Image(); im.crossOrigin = 'anonymous';
-        im.onload = () => {
-          if (disposed) return;
-          const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping;
-          tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true;
-          ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0;
-          if (themeKey === k) { skyUni.uPano.value = tx; skyUni.uHasPano.value = 1.0; terrainUni.uPano.value = tx; terrainUni.uHasPano.value = 1.0; }
-        };
-        im.onerror = () => {}; im.src = u;
-      }
-    }
-    return panoTextures[k];
-  };
-  for (const k of PANO_KEYS) ensurePanoTex(k);
-  const initTex = panoTextures[themeKey], initHas = panoReady[themeKey] || 0.0;
-  const skyUni = { uPano: { value: initTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 },
-    uTop: { value: new THREE.Color(pal.skyTop) }, uHor: { value: new THREE.Color(pal.skyHor) }, uLit: { value: new THREE.Color(pal.snowLit) } };
-  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 56, 32), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
-  const terrainUni = {
-    uPano: { value: initTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 },
-    uLit: { value: new THREE.Color(pal.snowLit) }, uShade: { value: new THREE.Color(pal.snowShade) }, uSss: { value: new THREE.Color(pal.snowSss) },
-    uGlint: { value: new THREE.Color(pal.glint) }, uGullyDeep: { value: new THREE.Color(pal.gullyDeep) }, uGullyRim: { value: new THREE.Color(pal.gullyRim) },
-    uFog: { value: new THREE.Color(pal.fog) }, uHor: { value: new THREE.Color(pal.skyHor) }, uSunDir: { value: new THREE.Vector3().fromArray(pal.sunDir) }
-  };
-  const terGeo = new THREE.PlaneGeometry(80.0, 80.0, 200, 200); terGeo.rotateX(-Math.PI * 0.5);
-  const tPos = terGeo.attributes.position;
-  for (let i = 0; i < tPos.count; i++) tPos.setY(i, gorgeHeightJS(tPos.getX(i), tPos.getZ(i)));
-  terGeo.computeVertexNormals();
-  const terrainMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: terrainUni, vertexShader: TERRAIN_VERT, fragmentShader: TERRAIN_FRAG }));
-  terrainMesh.name = 'WinterRimeSnowGorgeTerrain'; group.add(terrainMesh);
-
-  const MANTLE_P = 22000, PLUME_P = 20000, RIME_P = 6000, TOT_RIME = MANTLE_P + PLUME_P + RIME_P;
-  const cPos = new Float32Array(TOT_RIME * 3), cSeed = new Float32Array(TOT_RIME), cSize = new Float32Array(TOT_RIME), cKind = new Float32Array(TOT_RIME), cSun = new Float32Array(TOT_RIME);
-  const sDirN = new THREE.Vector3().fromArray(pal.sunDir).normalize();
-  for (let i = 0; i < TOT_RIME; i++) {
-    const isPlume = i >= MANTLE_P && i < MANTLE_P + PLUME_P, isRime = i >= MANTLE_P + PLUME_P;
-    const minR = isRime ? 3.8 : 0.2;
-    const rad = minR + Math.pow(rng(), 1.15) * (33.0 - minR), rawA = rng.range(-Math.PI, Math.PI), ang = rawA - 0.38 * Math.sin(rawA);
-    const gx = Math.sin(ang) * rad, gz = Math.cos(ang) * rad, gy = gorgeHeightJS(gx, gz);
-    const hs = gorgeHeightJS(gx + sDirN.x * 1.8, gz + sDirN.z * 1.8), sv = Math.max(0.18, Math.min(1.0, 1.0 - Math.max(0.0, hs - (gy + sDirN.y * 1.2)) * 1.15));
-    cPos[i * 3] = gx; cPos[i * 3 + 1] = gy + (isRime ? rng.range(0.06, 0.42) : rng.range(0.008, 0.04)); cPos[i * 3 + 2] = gz;
-    cSeed[i] = rng(); cSize[i] = isRime ? rng.range(0.055, 0.115) : rng.range(0.022, 0.052);
-    cKind[i] = isRime ? 3.0 : (isPlume ? 2.0 : 0.0); cSun[i] = sv;
-  }
-  const rimeGeo = new THREE.BufferGeometry();
-  rimeGeo.setAttribute('position', new THREE.BufferAttribute(cPos, 3)); rimeGeo.setAttribute('aSeed', new THREE.BufferAttribute(cSeed, 1));
-  rimeGeo.setAttribute('aSize', new THREE.BufferAttribute(cSize, 1)); rimeGeo.setAttribute('aKind', new THREE.BufferAttribute(cKind, 1));
-  rimeGeo.setAttribute('aSun', new THREE.BufferAttribute(cSun, 1));
-  const rimeUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.58 },
-    uLit: { value: new THREE.Color(pal.snowLit) }, uShade: { value: new THREE.Color(pal.snowShade) }, uGlint: { value: new THREE.Color(pal.glint) }, uFog: { value: new THREE.Color(pal.fog) } };
-  const rimePoints = new THREE.Points(rimeGeo, new THREE.ShaderMaterial({ uniforms: rimeUni, vertexShader: RIME_VERT, fragmentShader: RIME_FRAG, transparent: true, depthWrite: false }));
-  rimePoints.name = 'RimeFrostCrystalsAndSnowPlumes'; group.add(rimePoints);
-
-  const HERO_N = 2600, MID_N = 6800, SPIN_N = 2600, TOT_FALL = HERO_N + MID_N + SPIN_N;
-  const fPos = new Float32Array(TOT_FALL * 3), fSeed = new Float32Array(TOT_FALL), fSize = new Float32Array(TOT_FALL), fLayer = new Float32Array(TOT_FALL);
-  for (let k = 0; k < TOT_FALL; k++) {
-    const isSpin = k >= HERO_N + MID_N, isHero = k < HERO_N, fx = rng.range(-24.0, 24.0), fz = rng.range(-10.0, 34.0);
-    fPos[k * 3] = fx; fPos[k * 3 + 1] = isSpin ? (gorgeHeightJS(fx, fz) + 0.14) : rng.range(0.0, 15.0); fPos[k * 3 + 2] = fz;
-    fSeed[k] = rng(); fSize[k] = isSpin ? rng.range(0.052, 0.105) : (isHero ? rng.range(0.125, 0.240) : rng.range(0.055, 0.110));
-    fLayer[k] = isSpin ? 2.0 : (isHero ? 0.0 : 1.0);
-  }
-  const fallGeo = new THREE.BufferGeometry();
-  fallGeo.setAttribute('position', new THREE.BufferAttribute(fPos, 3)); fallGeo.setAttribute('aSeed', new THREE.BufferAttribute(fSeed, 1));
-  fallGeo.setAttribute('aSize', new THREE.BufferAttribute(fSize, 1)); fallGeo.setAttribute('aLayer', new THREE.BufferAttribute(fLayer, 1));
-  const fallUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.58 },
-    uLit: { value: new THREE.Color(pal.snowLit) }, uGlint: { value: new THREE.Color(pal.glint) }, uFog: { value: new THREE.Color(pal.fog) } };
-  const fallPoints = new THREE.Points(fallGeo, new THREE.ShaderMaterial({ uniforms: fallUni, vertexShader: FEATHER_VERT, fragmentShader: FEATHER_FRAG, transparent: true, depthWrite: false }));
-  fallPoints.name = 'PendulumFeatherSnowfall'; group.add(fallPoints);
-
-  function update(bus = {}) {
-    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0;
-    const climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
-    const mid = Number.isFinite(Number(bus.mid)) ? Math.max(0, Math.min(2, Number(bus.mid))) : 0.35;
-    const rawW = bus.wind !== undefined ? Number(bus.wind) : NaN;
-    const wind = Number.isFinite(rawW) ? Math.max(0, Math.min(2, rawW)) : (0.50 + 0.52 * climax + 0.16 * mid);
-    for (const uObj of [skyUni, terrainUni, rimeUni, fallUni]) { uObj.uTime.value = t; uObj.uClimax.value = climax; if (uObj.uWind) uObj.uWind.value = wind; }
-  }
-  function setTheme(nextKey) {
-    if (!_hasTheme(nextKey)) return false;
-    themeKey = nextKey; const np = THEMES[themeKey], tx = ensurePanoTex(themeKey), has = panoReady[themeKey] || 0.0;
-    skyUni.uPano.value = tx; skyUni.uHasPano.value = has; skyUni.uTop.value.setHex(np.skyTop); skyUni.uHor.value.setHex(np.skyHor); skyUni.uLit.value.setHex(np.snowLit);
-    terrainUni.uPano.value = tx; terrainUni.uHasPano.value = has; terrainUni.uLit.value.setHex(np.snowLit); terrainUni.uShade.value.setHex(np.snowShade);
-    terrainUni.uSss.value.setHex(np.snowSss); terrainUni.uGlint.value.setHex(np.glint); terrainUni.uGullyDeep.value.setHex(np.gullyDeep);
-    terrainUni.uGullyRim.value.setHex(np.gullyRim); terrainUni.uFog.value.setHex(np.fog); terrainUni.uHor.value.setHex(np.skyHor); terrainUni.uSunDir.value.fromArray(np.sunDir);
-    for (const uni of [rimeUni, fallUni]) { uni.uLit.value.setHex(np.snowLit); uni.uGlint.value.setHex(np.glint); uni.uFog.value.setHex(np.fog); }
-    rimeUni.uShade.value.setHex(np.snowShade);
-    return true;
-  }
-  update({});
-  return { group, update, setTheme, dispose: () => { disposed = true; for (const tx of ownedTextures) tx.dispose(); ownedTextures.clear(); } };
-}

@@ -6,7 +6,7 @@
  * §1 createStage() 主干装配（天空穹顶 -> 恒定山溪地形 -> 三维四季交叉渐隐落英/叶/雪/萤火池 -> update/setTheme/dispose）
  * §2 GLSL 着色器与程序化几何/噪声纯算子（双环景交叉溶变 + 恒定 S 形浅溪结冰蜕变 + SDF 3D 鞍形落瓣/红枫/银杏/雪晶）
  */
-// §0 单一受控表 ---------------------------------------------------------------
+// §0 单一受控规则表（STAGE_META 与主题调色盘） --------------------------------
 export const STAGE_META = {
   id: 'four_seasons_anchored_valley', title: '同址四季山溪谷 · 像素锁远山与 S 形浅溪延时蜕变 (ANCHORED FOUR SEASONS)',
   engine: 'vmd_stage_module_v1', topology: 'arena_360', deck_radius_m: 4.4,
@@ -25,21 +25,130 @@ const PAL = [
 const TIMELAPSE_CURVE = [
   [0.0, 0.0], [45.6, 0.0], [48.6, 1.0], [65.4, 1.0], [68.4, 2.0], [78.6, 2.0], [81.6, 3.0], [95.0, 3.0], [100.8, 3.82]
 ];
-const _PRELOADED = {};
 const _hasProp = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+// §1 主干装配函数 createStage() -----------------------------------------------
+export function createStage(kit, opts = {}) {
+  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026), group = new THREE.Group(); group.name = 'FourSeasonsAnchoredValley';
+  const ownedTextures = new Set(), { noiseTex, blueTex } = _buildNoiseTex(THREE, kit.rng((opts.seed ?? 2026) ^ 0x51a3)); ownedTextures.add(noiseTex); ownedTextures.add(blueTex);
+  const blankTex = new THREE.DataTexture(new Uint8Array([140, 150, 160, 255]), 1, 1, THREE.RGBAFormat); blankTex.needsUpdate = true; ownedTextures.add(blankTex);
+  const panoTex = {}, panoReady = {}; let disposed = false, mode = (opts.theme && (_hasProp(THEME_TO_SEASON, opts.theme) || opts.theme === 'timelapse')) ? opts.theme : 'timelapse';
+  let curSeasonPos = 0.0;
+  function ensurePano(k) {
+    if (panoTex[k]) return panoTex[k];
+    panoTex[k] = blankTex; panoReady[k] = 0.0;
+    if (typeof Image !== 'undefined') {
+      const url = _resolvePanoUrl(k);
+      if (url) {
+        const im = new Image(); im.crossOrigin = 'anonymous';
+        im.onload = () => {
+          if (disposed) return;
+          const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true;
+          ownedTextures.add(tx); panoTex[k] = tx; panoReady[k] = 1.0;
+          _applySeason(curSeasonPos, skyUni.uTime.value, skyUni.uClimax.value, skyUni.uWind.value);
+        };
+        im.onerror = () => {}; im.src = url;
+      }
+    }
+    return panoTex[k];
+  }
+  SEASON_KEYS.forEach(ensurePano);
+  const mkUni = () => ({
+    uPanoA: { value: ensurePano('spring') }, uPanoB: { value: ensurePano('summer') }, uHasA: { value: panoReady.spring || 0 }, uHasB: { value: panoReady.summer || 0 },
+    uPanoBlend: { value: 0 }, uNoise: { value: noiseTex }, uBlue: { value: blueTex }, uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.48 },
+    uSeasonPos: { value: 0 }, uFreeze: { value: 0 }, uSnowAmt: { value: 0 }, uMoonAmt: { value: 0 }, uStarAmt: { value: 0 }, uFirefly: { value: 0 },
+    uTop: { value: new THREE.Color(PAL[0].skyTop) }, uHor: { value: new THREE.Color(PAL[0].skyHor) },
+    uStone: { value: new THREE.Color(PAL[0].stone) }, uStoneWet: { value: new THREE.Color(PAL[0].stoneWet) }, uMoss: { value: new THREE.Color(PAL[0].moss) },
+    uBank: { value: new THREE.Color(PAL[0].bank) }, uBankTip: { value: new THREE.Color(PAL[0].bankTip) },
+    uWaterDeep: { value: new THREE.Color(PAL[0].waterDeep) }, uWaterShal: { value: new THREE.Color(PAL[0].waterShal) },
+    uCaustic: { value: new THREE.Color(PAL[0].caustic) }, uSnow: { value: new THREE.Color(PAL[0].snow) },
+    uSunDir: { value: new THREE.Vector3().fromArray(PAL[0].sunDir) }, uSunCol: { value: new THREE.Color(PAL[0].sunCol) },
+    uLeafA: { value: new THREE.Color(PAL[0].leafA) }, uLeafB: { value: new THREE.Color(PAL[0].leafB) }, uFog: { value: new THREE.Color(PAL[0].fog) }
+  });
+  const skyUni = mkUni(), gndUni = mkUni(), partUni = mkUni();
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 42, 24), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
+  const terGeo = new THREE.PlaneGeometry(80.0, 80.0, 128, 128); terGeo.rotateX(-Math.PI * 0.5);
+  const tp = terGeo.attributes.position; for (let i = 0; i < tp.count; i++) tp.setY(i, valleyHeightJS(tp.getX(i), tp.getZ(i)));
+  terGeo.computeVertexNormals();
+  const groundMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: gndUni, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG }));
+  groundMesh.name = 'AnchoredValleyBrookAndSlate'; group.add(groundMesh);
+  // 8,800 片真 3D 鞍形四季交叉渐隐落瓣/枫叶/银杏/雪晶（零 2D 贴纸、零 CPU 每帧开销）
+  const AIR_N = 6400, REST_N = 2400, PART_N = AIR_N + REST_N, pGeo = _buildCurvedPetalGeo(THREE);
+  const aOff = new Float32Array(PART_N * 4), aPar = new Float32Array(PART_N * 4);
+  for (let i = 0; i < PART_N; i++) {
+    const isAir = i < AIR_N, seed = rng();
+    if (isAir) {
+      aOff[i * 4] = rng.range(-16, 16); aOff[i * 4 + 1] = rng.range(0.15, 10.5); aOff[i * 4 + 2] = rng.range(-6, 22); aOff[i * 4 + 3] = rng.range(0.75, 1.35);
+    } else {
+      const z = rng.range(-2.0, 18.0), bx = brookCenterJS(z), spread = rng.range(-2.4, 2.4), px = bx + spread;
+      aOff[i * 4] = px; aOff[i * 4 + 1] = valleyHeightJS(px, z) + 0.014; aOff[i * 4 + 2] = z; aOff[i * 4 + 3] = rng.range(0.75, 1.25);
+    }
+    aPar[i * 4] = seed; aPar[i * 4 + 1] = 0; aPar[i * 4 + 2] = 0; aPar[i * 4 + 3] = isAir ? 0.0 : 1.0;
+  }
+  pGeo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(aOff, 4)); pGeo.setAttribute('aParams', new THREE.InstancedBufferAttribute(aPar, 4));
+  const partInst = new THREE.InstancedMesh(pGeo, new THREE.ShaderMaterial({ uniforms: partUni, vertexShader: PART_VERT, fragmentShader: PART_FRAG, side: THREE.DoubleSide, transparent: false, depthWrite: true, extensions: { derivatives: true } }), PART_N);
+  partInst.name = 'AnchoredSeasonal3DFoliage'; partInst.frustumCulled = false;
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < PART_N; i++) { const a = (i / PART_N) * Math.PI * 2; dummy.position.set(Math.cos(a) * 3.6, 0.002, Math.sin(a) * 3.6); dummy.scale.setScalar(0.001); dummy.updateMatrix(); partInst.setMatrixAt(i, dummy.matrix); }
+  partInst.instanceMatrix.needsUpdate = true; group.add(partInst);
+  // 280 点贴溪夏夜柔光流萤（白昼自动隐身）
+  const FF_N = 280, ffPos = new Float32Array(FF_N * 3), ffS = new Float32Array(FF_N), ffZ = new Float32Array(FF_N);
+  for (let i = 0; i < FF_N; i++) { const z = rng.range(-1, 20), bx = brookCenterJS(z); ffPos[i * 3] = bx + rng.range(-4.5, 4.5); ffPos[i * 3 + 1] = rng.range(0.3, 2.5); ffPos[i * 3 + 2] = z; ffS[i] = rng(); ffZ[i] = rng.range(0.06, 0.14); }
+  const ffGeo = new THREE.BufferGeometry(); ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3)); ffGeo.setAttribute('aSeed', new THREE.BufferAttribute(ffS, 1)); ffGeo.setAttribute('aSize', new THREE.BufferAttribute(ffZ, 1));
+  const ffUni = { uTime: { value: 0 }, uFirefly: { value: 0 } };
+  const ffPts = new THREE.Points(ffGeo, new THREE.ShaderMaterial({ uniforms: ffUni, vertexShader: FIREFLY_VERT, fragmentShader: FIREFLY_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  ffPts.name = 'BrookSummerFireflies'; group.add(ffPts);
+  function _applySeason(sPos, t, climax, wind) {
+    curSeasonPos = sPos;
+    const sWrapped = ((sPos % 4) + 4) % 4, iA = Math.floor(sWrapped) % 4, iB = (iA + 1) % 4, frac = _smooth(sWrapped - Math.floor(sWrapped));
+    const pA = PAL[iA], pB = PAL[iB], kA = SEASON_KEYS[iA], kB = SEASON_KEYS[iB];
+    const txA = ensurePano(kA), txB = ensurePano(kB), hA = panoReady[kA] || 0, hB = panoReady[kB] || 0;
+    const snowAmt = iA === 3 ? 1.0 - frac : (iB === 3 ? frac : 0.0);
+    const freezeAmt = iA === 3 ? 1.0 - frac : (iB === 3 ? frac : 0.0);
+    const moonAmt = pA.moonAmt + (pB.moonAmt - pA.moonAmt) * frac, starAmt = pA.starAmt + (pB.starAmt - pA.starAmt) * frac, ffAmt = pA.firefly + (pB.firefly - pA.firefly) * frac;
+    for (const u of [skyUni, gndUni, partUni]) {
+      u.uPanoA.value = txA; u.uPanoB.value = txB; u.uHasA.value = hA; u.uHasB.value = hB; u.uPanoBlend.value = frac;
+      u.uTime.value = t; u.uClimax.value = climax; u.uWind.value = wind; u.uSeasonPos.value = sPos;
+      u.uFreeze.value = freezeAmt; u.uSnowAmt.value = snowAmt; u.uMoonAmt.value = moonAmt; u.uStarAmt.value = starAmt; u.uFirefly.value = ffAmt;
+      u.uTop.value.copy(_mixHex(THREE, pA.skyTop, pB.skyTop, frac)); u.uHor.value.copy(_mixHex(THREE, pA.skyHor, pB.skyHor, frac));
+      u.uStone.value.copy(_mixHex(THREE, pA.stone, pB.stone, frac)); u.uStoneWet.value.copy(_mixHex(THREE, pA.stoneWet, pB.stoneWet, frac));
+      u.uMoss.value.copy(_mixHex(THREE, pA.moss, pB.moss, frac)); u.uBank.value.copy(_mixHex(THREE, pA.bank, pB.bank, frac));
+      u.uBankTip.value.copy(_mixHex(THREE, pA.bankTip, pB.bankTip, frac)); u.uWaterDeep.value.copy(_mixHex(THREE, pA.waterDeep, pB.waterDeep, frac));
+      u.uWaterShal.value.copy(_mixHex(THREE, pA.waterShal, pB.waterShal, frac)); u.uCaustic.value.copy(_mixHex(THREE, pA.caustic, pB.caustic, frac));
+      u.uSnow.value.copy(_mixHex(THREE, pA.snow, pB.snow, frac)); u.uFog.value.copy(_mixHex(THREE, pA.fog, pB.fog, frac));
+      u.uLeafA.value.copy(_mixHex(THREE, pA.leafA, pB.leafA, frac)); u.uLeafB.value.copy(_mixHex(THREE, pA.leafB, pB.leafB, frac));
+      u.uSunCol.value.copy(_mixHex(THREE, pA.sunCol, pB.sunCol, frac));
+      u.uSunDir.value.set(pA.sunDir[0] + (pB.sunDir[0] - pA.sunDir[0]) * frac, pA.sunDir[1] + (pB.sunDir[1] - pA.sunDir[1]) * frac, pA.sunDir[2] + (pB.sunDir[2] - pA.sunDir[2]) * frac).normalize();
+    }
+    ffUni.uTime.value = t; ffUni.uFirefly.value = ffAmt;
+  }
+  function update(bus = {}) {
+    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0;
+    const climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
+    const mid = Number.isFinite(Number(bus.mid)) ? Math.max(0, Math.min(2, Number(bus.mid))) : 0.35;
+    const rawW = bus.wind !== undefined ? Number(bus.wind) : NaN;
+    const wind = Number.isFinite(rawW) ? Math.max(0, Math.min(2, rawW)) : (0.45 + 0.45 * climax + 0.15 * mid);
+    const sPos = mode === 'timelapse' ? _seasonFromTime(t) : (_hasProp(THEME_TO_SEASON, mode) ? THEME_TO_SEASON[mode] : 0.0);
+    _applySeason(sPos, t, climax, wind);
+  }
+  function setTheme(nextKey) {
+    if (nextKey !== 'timelapse' && !_hasProp(THEME_TO_SEASON, nextKey)) return false;
+    mode = nextKey; update({ time: skyUni.uTime.value, climax: skyUni.uClimax.value, wind: skyUni.uWind.value }); return true;
+  }
+  update({});
+  function dispose() {
+    disposed = true;
+    group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (Array.isArray(o.material)) o.material.forEach((m) => m && m.dispose()); else if (o.material) o.material.dispose(); });
+    for (const tx of ownedTextures) tx.dispose();
+    ownedTextures.clear();
+  }
+  return { group, update, setTheme, dispose };
+}
+// §2 底层贴图解析、程序化几何/噪声与 GLSL 着色器算子 --------------------------
 function _resolvePanoUrl(key) {
+  const custom = typeof globalThis !== 'undefined' && globalThis.__ANCHORED_VALLEY_PANO_URLS;
+  if (custom && custom[key]) return custom[key];
   try { return new URL('./textures/anchored_valley_pano_' + key + '.jpg', import.meta.url).href; } catch (_) { return ''; }
 }
-async function _preloadAllPanos() {
-  if (typeof Image === 'undefined') return;
-  await Promise.all(SEASON_KEYS.map((k) => new Promise((res) => {
-    const url = _resolvePanoUrl(k); if (!url) { res(); return; }
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = () => { _PRELOADED[k] = img; if (typeof img.decode === 'function') img.decode().then(res, res); else res(); };
-    img.onerror = () => res(); img.src = url;
-  })));
-}
-_preloadAllPanos();
 function _smooth(u) { const c = Math.max(0, Math.min(1, u)); return c * c * (3 - 2 * c); }
 function _seasonFromTime(tSec) {
   if (tSec <= TIMELAPSE_CURVE[0][0]) return TIMELAPSE_CURVE[0][1];
@@ -50,7 +159,6 @@ function _seasonFromTime(tSec) {
   return TIMELAPSE_CURVE[TIMELAPSE_CURVE.length - 1][1];
 }
 function _mixHex(THREE, a, b, f) { return new THREE.Color(a).lerp(new THREE.Color(b), f); }
-// §2 GLSL 着色器与几何算子 ----------------------------------------------------
 // 恒定 S 形浅溪中心线：从前景右侧贴舞坪 (r=4.4m) 蜿蜒绕向远山谷口 (z>0, 略偏左连向古树)
 function brookCenterJS(z) { return 3.85 * Math.cos(z * 0.14) - 1.35 * Math.sin(z * 0.08) + 0.55; }
 function valleyHeightJS(x, z) {
@@ -273,119 +381,4 @@ function _buildCurvedPetalGeo(THREE) {
   const g = new THREE.PlaneGeometry(0.076, 0.088, 2, 2), pos = g.attributes.position;
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i); pos.setZ(i, x * x * 1.45 - y * y * 0.72 + y * 0.05); }
   g.computeVertexNormals(); return g;
-}
-// §1 主干装配函数 createStage() -----------------------------------------------
-export function createStage(kit, opts = {}) {
-  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026), group = new THREE.Group(); group.name = 'FourSeasonsAnchoredValley';
-  const ownedTextures = new Set(), { noiseTex, blueTex } = _buildNoiseTex(THREE, kit.rng((opts.seed ?? 2026) ^ 0x51a3)); ownedTextures.add(noiseTex); ownedTextures.add(blueTex);
-  const blankTex = new THREE.DataTexture(new Uint8Array([140, 150, 160, 255]), 1, 1, THREE.RGBAFormat); blankTex.needsUpdate = true; ownedTextures.add(blankTex);
-  const panoTex = {}, panoReady = {}; let disposed = false, mode = (opts.theme && (_hasProp(THEME_TO_SEASON, opts.theme) || opts.theme === 'timelapse')) ? opts.theme : 'timelapse';
-  let curSeasonPos = 0.0;
-  function ensurePano(k) {
-    if (panoTex[k]) return panoTex[k];
-    if (_PRELOADED[k]) {
-      const tx = new THREE.Texture(_PRELOADED[k]); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true;
-      panoTex[k] = tx; panoReady[k] = 1.0; ownedTextures.add(tx); return tx;
-    }
-    panoTex[k] = blankTex; panoReady[k] = 0.0;
-    if (typeof Image !== 'undefined') {
-      const url = _resolvePanoUrl(k);
-      if (url) {
-        const im = new Image(); im.crossOrigin = 'anonymous';
-        im.onload = () => {
-          if (disposed) return;
-          const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true;
-          ownedTextures.add(tx); panoTex[k] = tx; panoReady[k] = 1.0;
-          _applySeason(curSeasonPos, skyUni.uTime.value, skyUni.uClimax.value, skyUni.uWind.value);
-        };
-        im.onerror = () => {}; im.src = url;
-      }
-    }
-    return panoTex[k];
-  }
-  SEASON_KEYS.forEach(ensurePano);
-  const mkUni = () => ({
-    uPanoA: { value: ensurePano('spring') }, uPanoB: { value: ensurePano('summer') }, uHasA: { value: panoReady.spring || 0 }, uHasB: { value: panoReady.summer || 0 },
-    uPanoBlend: { value: 0 }, uNoise: { value: noiseTex }, uBlue: { value: blueTex }, uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.48 },
-    uSeasonPos: { value: 0 }, uFreeze: { value: 0 }, uSnowAmt: { value: 0 }, uMoonAmt: { value: 0 }, uStarAmt: { value: 0 }, uFirefly: { value: 0 },
-    uTop: { value: new THREE.Color(PAL[0].skyTop) }, uHor: { value: new THREE.Color(PAL[0].skyHor) },
-    uStone: { value: new THREE.Color(PAL[0].stone) }, uStoneWet: { value: new THREE.Color(PAL[0].stoneWet) }, uMoss: { value: new THREE.Color(PAL[0].moss) },
-    uBank: { value: new THREE.Color(PAL[0].bank) }, uBankTip: { value: new THREE.Color(PAL[0].bankTip) },
-    uWaterDeep: { value: new THREE.Color(PAL[0].waterDeep) }, uWaterShal: { value: new THREE.Color(PAL[0].waterShal) },
-    uCaustic: { value: new THREE.Color(PAL[0].caustic) }, uSnow: { value: new THREE.Color(PAL[0].snow) },
-    uSunDir: { value: new THREE.Vector3().fromArray(PAL[0].sunDir) }, uSunCol: { value: new THREE.Color(PAL[0].sunCol) },
-    uLeafA: { value: new THREE.Color(PAL[0].leafA) }, uLeafB: { value: new THREE.Color(PAL[0].leafB) }, uFog: { value: new THREE.Color(PAL[0].fog) }
-  });
-  const skyUni = mkUni(), gndUni = mkUni(), partUni = mkUni();
-  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 42, 24), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
-  const terGeo = new THREE.PlaneGeometry(80.0, 80.0, 128, 128); terGeo.rotateX(-Math.PI * 0.5);
-  const tp = terGeo.attributes.position; for (let i = 0; i < tp.count; i++) tp.setY(i, valleyHeightJS(tp.getX(i), tp.getZ(i)));
-  terGeo.computeVertexNormals();
-  const groundMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: gndUni, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG }));
-  groundMesh.name = 'AnchoredValleyBrookAndSlate'; group.add(groundMesh);
-  // 8,800 片真 3D 鞍形四季交叉渐隐落瓣/枫叶/银杏/雪晶（零 2D 贴纸、零 CPU 每帧开销）
-  const AIR_N = 6400, REST_N = 2400, PART_N = AIR_N + REST_N, pGeo = _buildCurvedPetalGeo(THREE);
-  const aOff = new Float32Array(PART_N * 4), aPar = new Float32Array(PART_N * 4);
-  for (let i = 0; i < PART_N; i++) {
-    const isAir = i < AIR_N, seed = rng();
-    if (isAir) {
-      aOff[i * 4] = rng.range(-16, 16); aOff[i * 4 + 1] = rng.range(0.15, 10.5); aOff[i * 4 + 2] = rng.range(-6, 22); aOff[i * 4 + 3] = rng.range(0.75, 1.35);
-    } else {
-      const z = rng.range(-2.0, 18.0), bx = brookCenterJS(z), spread = rng.range(-2.4, 2.4), px = bx + spread;
-      aOff[i * 4] = px; aOff[i * 4 + 1] = valleyHeightJS(px, z) + 0.014; aOff[i * 4 + 2] = z; aOff[i * 4 + 3] = rng.range(0.75, 1.25);
-    }
-    aPar[i * 4] = seed; aPar[i * 4 + 1] = 0; aPar[i * 4 + 2] = 0; aPar[i * 4 + 3] = isAir ? 0.0 : 1.0;
-  }
-  pGeo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(aOff, 4)); pGeo.setAttribute('aParams', new THREE.InstancedBufferAttribute(aPar, 4));
-  const partInst = new THREE.InstancedMesh(pGeo, new THREE.ShaderMaterial({ uniforms: partUni, vertexShader: PART_VERT, fragmentShader: PART_FRAG, side: THREE.DoubleSide, transparent: false, depthWrite: true, extensions: { derivatives: true } }), PART_N);
-  partInst.name = 'AnchoredSeasonal3DFoliage'; partInst.frustumCulled = false;
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < PART_N; i++) { const a = (i / PART_N) * Math.PI * 2; dummy.position.set(Math.cos(a) * 3.6, 0.002, Math.sin(a) * 3.6); dummy.scale.setScalar(0.001); dummy.updateMatrix(); partInst.setMatrixAt(i, dummy.matrix); }
-  partInst.instanceMatrix.needsUpdate = true; group.add(partInst);
-  // 280 点贴溪夏夜柔光流萤（白昼自动隐身）
-  const FF_N = 280, ffPos = new Float32Array(FF_N * 3), ffS = new Float32Array(FF_N), ffZ = new Float32Array(FF_N);
-  for (let i = 0; i < FF_N; i++) { const z = rng.range(-1, 20), bx = brookCenterJS(z); ffPos[i * 3] = bx + rng.range(-4.5, 4.5); ffPos[i * 3 + 1] = rng.range(0.3, 2.5); ffPos[i * 3 + 2] = z; ffS[i] = rng(); ffZ[i] = rng.range(0.06, 0.14); }
-  const ffGeo = new THREE.BufferGeometry(); ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3)); ffGeo.setAttribute('aSeed', new THREE.BufferAttribute(ffS, 1)); ffGeo.setAttribute('aSize', new THREE.BufferAttribute(ffZ, 1));
-  const ffUni = { uTime: { value: 0 }, uFirefly: { value: 0 } };
-  const ffPts = new THREE.Points(ffGeo, new THREE.ShaderMaterial({ uniforms: ffUni, vertexShader: FIREFLY_VERT, fragmentShader: FIREFLY_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  ffPts.name = 'BrookSummerFireflies'; group.add(ffPts);
-  function _applySeason(sPos, t, climax, wind) {
-    curSeasonPos = sPos;
-    const sWrapped = ((sPos % 4) + 4) % 4, iA = Math.floor(sWrapped) % 4, iB = (iA + 1) % 4, frac = _smooth(sWrapped - Math.floor(sWrapped));
-    const pA = PAL[iA], pB = PAL[iB], kA = SEASON_KEYS[iA], kB = SEASON_KEYS[iB];
-    const txA = ensurePano(kA), txB = ensurePano(kB), hA = panoReady[kA] || 0, hB = panoReady[kB] || 0;
-    const snowAmt = iA === 3 ? 1.0 - frac : (iB === 3 ? frac : 0.0);
-    const freezeAmt = iA === 3 ? 1.0 - frac : (iB === 3 ? frac : 0.0);
-    const moonAmt = pA.moonAmt + (pB.moonAmt - pA.moonAmt) * frac, starAmt = pA.starAmt + (pB.starAmt - pA.starAmt) * frac, ffAmt = pA.firefly + (pB.firefly - pA.firefly) * frac;
-    for (const u of [skyUni, gndUni, partUni]) {
-      u.uPanoA.value = txA; u.uPanoB.value = txB; u.uHasA.value = hA; u.uHasB.value = hB; u.uPanoBlend.value = frac;
-      u.uTime.value = t; u.uClimax.value = climax; u.uWind.value = wind; u.uSeasonPos.value = sPos;
-      u.uFreeze.value = freezeAmt; u.uSnowAmt.value = snowAmt; u.uMoonAmt.value = moonAmt; u.uStarAmt.value = starAmt; u.uFirefly.value = ffAmt;
-      u.uTop.value.copy(_mixHex(THREE, pA.skyTop, pB.skyTop, frac)); u.uHor.value.copy(_mixHex(THREE, pA.skyHor, pB.skyHor, frac));
-      u.uStone.value.copy(_mixHex(THREE, pA.stone, pB.stone, frac)); u.uStoneWet.value.copy(_mixHex(THREE, pA.stoneWet, pB.stoneWet, frac));
-      u.uMoss.value.copy(_mixHex(THREE, pA.moss, pB.moss, frac)); u.uBank.value.copy(_mixHex(THREE, pA.bank, pB.bank, frac));
-      u.uBankTip.value.copy(_mixHex(THREE, pA.bankTip, pB.bankTip, frac)); u.uWaterDeep.value.copy(_mixHex(THREE, pA.waterDeep, pB.waterDeep, frac));
-      u.uWaterShal.value.copy(_mixHex(THREE, pA.waterShal, pB.waterShal, frac)); u.uCaustic.value.copy(_mixHex(THREE, pA.caustic, pB.caustic, frac));
-      u.uSnow.value.copy(_mixHex(THREE, pA.snow, pB.snow, frac)); u.uFog.value.copy(_mixHex(THREE, pA.fog, pB.fog, frac));
-      u.uLeafA.value.copy(_mixHex(THREE, pA.leafA, pB.leafA, frac)); u.uLeafB.value.copy(_mixHex(THREE, pA.leafB, pB.leafB, frac));
-      u.uSunCol.value.copy(_mixHex(THREE, pA.sunCol, pB.sunCol, frac));
-      u.uSunDir.value.set(pA.sunDir[0] + (pB.sunDir[0] - pA.sunDir[0]) * frac, pA.sunDir[1] + (pB.sunDir[1] - pA.sunDir[1]) * frac, pA.sunDir[2] + (pB.sunDir[2] - pA.sunDir[2]) * frac).normalize();
-    }
-    ffUni.uTime.value = t; ffUni.uFirefly.value = ffAmt;
-  }
-  function update(bus = {}) {
-    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0;
-    const climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
-    const mid = Number.isFinite(Number(bus.mid)) ? Math.max(0, Math.min(2, Number(bus.mid))) : 0.35;
-    const rawW = bus.wind !== undefined ? Number(bus.wind) : NaN;
-    const wind = Number.isFinite(rawW) ? Math.max(0, Math.min(2, rawW)) : (0.45 + 0.45 * climax + 0.15 * mid);
-    const sPos = mode === 'timelapse' ? _seasonFromTime(t) : (_hasProp(THEME_TO_SEASON, mode) ? THEME_TO_SEASON[mode] : 0.0);
-    _applySeason(sPos, t, climax, wind);
-  }
-  function setTheme(nextKey) {
-    if (nextKey !== 'timelapse' && !_hasProp(THEME_TO_SEASON, nextKey)) return false;
-    mode = nextKey; update({ time: skyUni.uTime.value, climax: skyUni.uClimax.value, wind: skyUni.uWind.value }); return true;
-  }
-  update({});
-  return { group, update, setTheme, dispose: () => { disposed = true; for (const tx of ownedTextures) tx.dispose(); ownedTextures.clear(); } };
 }

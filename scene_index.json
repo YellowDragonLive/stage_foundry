@@ -1,6 +1,6 @@
 {
   "schema_version": "vmd_scene_index.v1",
-  "bundle_count": 8,
+  "bundle_count": 10,
   "cards": [
     {
       "schema_version": "vmd_scene_card.v1",
@@ -87,6 +87,55 @@
       "entry_mjs": "stage.mjs",
       "source": "vmd_studio_repo/data/stages/js_stages/four_seasons_anchored_valley.mjs",
       "bundle_path": "bundles/four_seasons_anchored_valley"
+    },
+    {
+      "schema_version": "vmd_scene_card.v1",
+      "stage_id": "press_apology_conference",
+      "title": "谢罪新闻发布会演播厅 · 陶土橙记者会背板与闪光灯阵 (PRESS APOLOGY CONFERENCE)",
+      "archetype": "indoor_press_conference_studio",
+      "seasons": [
+        "any"
+      ],
+      "supports_timelapse": false,
+      "mood_tags": [
+        "press_conference",
+        "apology",
+        "newsroom",
+        "broadcast",
+        "studio",
+        "indoor",
+        "comedy",
+        "发布会",
+        "记者会",
+        "新闻",
+        "谢罪",
+        "演播厅",
+        "演讲台"
+      ],
+      "luma_band": "mid-bright",
+      "anchors": [
+        "press_backdrop_wall",
+        "flash_camera_pit",
+        "truss_spotlight_rig",
+        "crisis_status_screen",
+        "studio_floor"
+      ],
+      "topology": "arena_360",
+      "deck_radius_m": 4.2,
+      "recommended_aspects": [
+        "16:9",
+        "9:16",
+        "21:9"
+      ],
+      "themes": [
+        "apology_warm_claude",
+        "crisis_red_alert",
+        "midnight_overloaded"
+      ],
+      "default_theme": "apology_warm_claude",
+      "entry_mjs": "stage.mjs",
+      "source": "stage_foundry/bundles/press_apology_conference/stage.mjs",
+      "bundle_path": "bundles/press_apology_conference"
     },
     {
       "schema_version": "vmd_scene_card.v1",
@@ -251,6 +300,50 @@
       "entry_mjs": "stage.mjs",
       "source": "vmd_studio_repo/data/stages/js_stages/summer_cumulus_tidal_mirror.mjs",
       "bundle_path": "bundles/summer_cumulus_tidal_mirror"
+    },
+    {
+      "schema_version": "vmd_scene_card.v1",
+      "stage_id": "volcanic_basalt_caldera",
+      "title": "熔岩玄武火山口 · 六棱玄武岩柱与炽热岩浆裂谷 (VOLCANIC · BASALT CALDERA)",
+      "archetype": "pure_nature_volcanic_caldera",
+      "seasons": [
+        "any"
+      ],
+      "supports_timelapse": false,
+      "mood_tags": [
+        "volcano",
+        "lava",
+        "magma",
+        "basalt",
+        "caldera",
+        "ember",
+        "dramatic",
+        "epic",
+        "dark"
+      ],
+      "luma_band": "dark",
+      "anchors": [
+        "hexagonal_basalt_columns",
+        "cooled_basalt_deck",
+        "molten_magma_fissures",
+        "rising_volcanic_embers"
+      ],
+      "topology": "arena_360",
+      "deck_radius_m": 4.6,
+      "recommended_aspects": [
+        "21:9",
+        "16:9",
+        "9:16"
+      ],
+      "themes": [
+        "obsidian_lava_dusk",
+        "ash_ember_night",
+        "sulfur_dawn_caldera"
+      ],
+      "default_theme": "obsidian_lava_dusk",
+      "entry_mjs": "stage.mjs",
+      "source": "stage_foundry/bundles/volcanic_basalt_caldera/stage.mjs",
+      "bundle_path": "bundles/volcanic_basalt_caldera"
     },
     {
       "schema_version": "vmd_scene_card.v1",

@@ -3,7 +3,9 @@
  * 春风青苇泽 · 柳浪芦苇水泽与流云穿谷阵风（SPRING · WIND MARSH · StageHost SDK v1.2 · 纯自然零建筑）
  * 远景采用定制 360° 无缝青黛春山与流云湿地环景画卷；前中景由 11,000 簇（55,000 片）GPU 非匀速阵风青苇莎草、
  * 镜面双曲浅滩风纹水波与 32,000 颗三维流场柳绵飞絮构成，零建筑构件、零粗糙树干干扰。
+ * 流水线索引：§0 STAGE_META 与主题调色表 -> §1 createStage() 主干装配 -> §2 贴图/噪声/几何与 GLSL 算子
  */
+// §0 单一受控规则表（STAGE_META 与主题调色盘） --------------------------------
 export const STAGE_META = {
   id: 'spring_willow_wind_marsh',
   title: '春风青苇泽 · 柳浪芦苇水泽与流云穿谷阵风 (SPRING · WIND MARSH)',
@@ -14,7 +16,8 @@ export const STAGE_META = {
   recommended_camera_dist_m: [3.6, 9.4],
   default_theme: 'celadon_gale',
   pmrem_preset: 'lotus'
-}; const THEMES = {
+};
+const THEMES = {
   celadon_gale: {
     skyTop: 0x3d7aa8, skyHor: 0x8aa69c, reedTip: 0xbde08e, reedMid: 0x5c8f62, reedRoot: 0x203c2c,
     sheen: 0xdff2d2, straw: 0xc2c896, waterDeep: 0x2d5866, waterRim: 0xb8dce0, fog: 0x8aa69c,
@@ -31,20 +34,126 @@ export const STAGE_META = {
     catkin: 0xedf6f8, plume: 0xb8d4cc, sunDir: [-0.26, 0.34, 0.90], sunCol: 0xe4f0ff, starAmt: 0.12
   }
 };
-const PANO_KEYS = ['celadon_gale', 'golden_valley', 'misty_dawn'], _PRELOADED_IMGS = {};
+const PANO_KEYS = ['celadon_gale', 'golden_valley', 'misty_dawn'];
+const _hasTheme = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(THEMES, k);
+// §1 主干装配函数 createStage() -----------------------------------------------
+export function createStage(kit, opts = {}) {
+  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026);
+  let themeKey = _hasTheme(opts.theme) ? opts.theme : STAGE_META.default_theme, disposed = false;
+  const pal = THEMES[themeKey], group = new THREE.Group(); group.name = 'SpringWillowWindMarshWilderness';
+  const { turfTex, blueTex } = _buildWindNoiseTextures(THREE, kit.rng((opts.seed ?? 2026) ^ 0x4a21));
+  const fallbackTex = new THREE.DataTexture(new Uint8Array([138, 166, 156, 255]), 1, 1, THREE.RGBAFormat); fallbackTex.needsUpdate = true;
+  const ownedTextures = new Set([turfTex, blueTex, fallbackTex]), panoTextures = {}, panoReady = {}; const ensurePanoTex = (k) => {
+    if (panoTextures[k]) return panoTextures[k];
+    panoTextures[k] = fallbackTex; panoReady[k] = 0.0; if (typeof Image !== 'undefined') {
+      const u = _resolvePanoUrl(k); if (u) {
+        const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => {
+          if (disposed) return;
+          const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping;
+          tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true;
+          ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0;
+          if (themeKey === k) for (const uObj of [skyUni, terrainUni, reedUni]) { uObj.uPano.value = tx; uObj.uHasPano.value = 1.0; }
+        }; im.onerror = () => {}; im.src = u;
+      }
+    }
+    return panoTextures[k]; };
+  for (const k of PANO_KEYS) ensurePanoTex(k);
+  const initTex = panoTextures[themeKey], initHas = panoReady[themeKey] || 0.0;
+  const mkBaseUni = () => ({
+    uPano: { value: initTex }, uTurf: { value: turfTex }, uBlue: { value: blueTex }, uHasPano: { value: initHas },
+    uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.62 },
+    uTip: { value: new THREE.Color(pal.reedTip) }, uMid: { value: new THREE.Color(pal.reedMid) },
+    uRoot: { value: new THREE.Color(pal.reedRoot) }, uStraw: { value: new THREE.Color(pal.straw) },
+    uSheen: { value: new THREE.Color(pal.sheen) }, uTop: { value: new THREE.Color(pal.skyTop) },
+    uHor: { value: new THREE.Color(pal.skyHor) }, uSunDir: { value: new THREE.Vector3().fromArray(pal.sunDir) },
+    uSunCol: { value: new THREE.Color(pal.sunCol) }
+  });
+  const skyUni = Object.assign(mkBaseUni(), { uStarAmt: { value: pal.starAmt } });
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 40, 22), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
+  const terrainUni = Object.assign(mkBaseUni(), { uWaterDeep: { value: new THREE.Color(pal.waterDeep) }, uWaterRim: { value: new THREE.Color(pal.waterRim) } });
+  const terGeo = new THREE.PlaneGeometry(80.0, 80.0, 126, 126); terGeo.rotateX(-Math.PI * 0.5);
+  const tPos = terGeo.attributes.position;
+  for (let i = 0; i < tPos.count; i++) tPos.setY(i, marshHeightJS(tPos.getX(i), tPos.getZ(i)));
+  terGeo.computeVertexNormals();
+  const terrainMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: terrainUni, vertexShader: TERRAIN_VERT, fragmentShader: TERRAIN_FRAG }));
+  terrainMesh.name = 'SpringMarshWaterTerrain'; group.add(terrainMesh); const TUFT_COUNT = 10200, INNER_TUFTS = 1350, bVerts = [], bMeta = [];
+  for (const [az, ro, hw, ht, ln, bv, sg] of [
+    [0.14, 0.068, 0.0031, 1.08, 0.34, 0.38, 2], [1.46, 0.072, 0.0052, 0.96, 0.38, 0.66, 2],
+    [2.82, 0.066, 0.0032, 0.92, 0.30, 0.24, 2], [4.12, 0.082, 0.0058, 0.68, 0.42, 0.88, 2], [5.38, 0.046, 0.0024, 1.24, 0.20, 0.08, 2]
+  ]) { _pushReedBlade(bVerts, bMeta, Math.cos(az) * ro, Math.sin(az) * ro, az, hw, ht, ln, bv, sg); }
+  const tuftGeo = new THREE.BufferGeometry();
+  tuftGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bVerts), 3));
+  tuftGeo.setAttribute('aBladeMeta', new THREE.BufferAttribute(new Float32Array(bMeta), 4));
+  const reedUni = mkBaseUni(), reedInst = new THREE.InstancedMesh(tuftGeo, new THREE.ShaderMaterial({ uniforms: reedUni, vertexShader: REED_VERT, fragmentShader: REED_FRAG, side: THREE.DoubleSide }), TUFT_COUNT);
+  reedInst.name = 'SpringReedAndSedgeTufts';
+  const dummy = new THREE.Object3D(), probePts = [[0, 0], [1.2, 1.2], [-1.2, 1.2], [1.2, -1.2], [-1.2, -1.2]];
+  let placed = 0; while (placed < TUFT_COUNT) {
+    const isInner = placed < INNER_TUFTS, u = rng();
+    const rad = isInner ? (0.48 + Math.pow(u, 0.78) * 2.22) : (3.48 + ((Math.exp(u * 2.35) - 1.0) / (Math.exp(2.35) - 1.0)) * 18.0);
+    const rawA = rng.range(-Math.PI, Math.PI), ang = rawA - (isInner ? 0.20 : 0.44) * Math.sin(rawA), gx = Math.sin(ang) * rad, gz = Math.cos(ang) * rad;
+    if (isInner && probePts.some((pt) => Math.hypot(gx - pt[0], gz - pt[1]) < 0.55)) continue;
+    if (!isInner && ((gz > 5.2 && Math.abs(gx - channelAJS(gz)) < 1.12) || (gz > 6.0 && Math.abs(gx - channelBJS(gz)) < 1.02))) continue;
+    const hScale = isInner ? rng.range(0.015, 0.020) : (rng.range(0.36, 0.78) * (0.76 + 0.24 * Math.min(1.0, (rad - 3.4) / 2.2)));
+    const wScale = isInner ? rng.range(0.85, 1.12) : rng.range(0.95, 1.42);
+    dummy.position.set(gx, marshHeightJS(gx, gz) - (isInner ? 0.002 : 0.012), gz);
+    dummy.rotation.set(0, rng.range(0, Math.PI * 2), 0); dummy.scale.set(wScale, hScale, wScale);
+    dummy.updateMatrix(); reedInst.setMatrixAt(placed++, dummy.matrix); }
+  reedInst.instanceMatrix.needsUpdate = true; group.add(reedInst); const PLUME_N = 18000, CATKIN_N = 14000, TOT_P = PLUME_N + CATKIN_N;
+  const pPos = new Float32Array(TOT_P * 3), pSeed = new Float32Array(TOT_P), pSize = new Float32Array(TOT_P), pKind = new Float32Array(TOT_P);
+  for (let i = 0; i < TOT_P; i++) {
+    const isCatkin = i >= PLUME_N; if (isCatkin) {
+      pPos[i * 3] = rng.range(-23.0, 23.0); pPos[i * 3 + 1] = rng.range(0.0, 7.2); pPos[i * 3 + 2] = rng.range(-10.0, 32.0);
+      pSize[i] = rng.range(0.055, 0.130); pKind[i] = 1.0; } else {
+      const rad = 3.25 + Math.pow(rng(), 1.12) * 18.5, rawA = rng.range(-Math.PI, Math.PI), ang = rawA - 0.38 * Math.sin(rawA);
+      const fx = Math.sin(ang) * rad, fz = Math.cos(ang) * rad;
+      const inWater = (fz > 5.2 && Math.abs(fx - channelAJS(fz)) < 1.18) || (fz > 6.0 && Math.abs(fx - channelBJS(fz)) < 1.08);
+      pPos[i * 3] = fx; pPos[i * 3 + 1] = marshHeightJS(fx, fz) + rng.range(0.28, 0.62); pPos[i * 3 + 2] = fz;
+      pSize[i] = inWater ? 0.0 : rng.range(0.085, 0.155); pKind[i] = 0.0; }
+    pSeed[i] = rng(); }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('aSeed', new THREE.BufferAttribute(pSeed, 1));
+  pGeo.setAttribute('aSize', new THREE.BufferAttribute(pSize, 1)); pGeo.setAttribute('aKind', new THREE.BufferAttribute(pKind, 1));
+  const catkinUni = {
+    uTurf: { value: turfTex }, uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.62 },
+    uPlume: { value: new THREE.Color(pal.plume) }, uCatkin: { value: new THREE.Color(pal.catkin) }, uSheen: { value: new THREE.Color(pal.sheen) }
+  };
+  const catkinPoints = new THREE.Points(pGeo, new THREE.ShaderMaterial({ uniforms: catkinUni, vertexShader: CATKIN_VERT, fragmentShader: CATKIN_FRAG, transparent: true, depthWrite: false }));
+  catkinPoints.name = 'WillowCatkinsAndWindStreamers'; group.add(catkinPoints);
+  function update(bus = {}) {
+    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0;
+    const climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
+    const mid = Number.isFinite(Number(bus.mid)) ? Math.max(0, Math.min(2, Number(bus.mid))) : 0.35;
+    const rawW = bus.wind !== undefined ? Number(bus.wind) : NaN;
+    const wind = Number.isFinite(rawW) ? Math.max(0, Math.min(2, rawW)) : (0.54 + 0.52 * climax + 0.18 * mid);
+    for (const uObj of [skyUni, terrainUni, reedUni, catkinUni]) { uObj.uTime.value = t; uObj.uClimax.value = climax; if (uObj.uWind) uObj.uWind.value = wind; }
+  }
+  function setTheme(nextKey) {
+    if (!_hasTheme(nextKey)) return false;
+    themeKey = nextKey; const np = THEMES[themeKey], tx = ensurePanoTex(themeKey), has = panoReady[themeKey] || 0.0;
+    skyUni.uStarAmt.value = np.starAmt; for (const uni of [skyUni, terrainUni, reedUni]) {
+      uni.uPano.value = tx; uni.uHasPano.value = has; uni.uTip.value.setHex(np.reedTip); uni.uMid.value.setHex(np.reedMid);
+      uni.uRoot.value.setHex(np.reedRoot); uni.uStraw.value.setHex(np.straw); uni.uSheen.value.setHex(np.sheen);
+      uni.uTop.value.setHex(np.skyTop); uni.uHor.value.setHex(np.skyHor); uni.uSunDir.value.fromArray(np.sunDir); uni.uSunCol.value.setHex(np.sunCol);
+    }
+    terrainUni.uWaterDeep.value.setHex(np.waterDeep); terrainUni.uWaterRim.value.setHex(np.waterRim);
+    catkinUni.uPlume.value.setHex(np.plume); catkinUni.uCatkin.value.setHex(np.catkin); catkinUni.uSheen.value.setHex(np.sheen);
+    return true; }
+  update({});
+  function dispose() {
+    disposed = true;
+    group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (Array.isArray(o.material)) o.material.forEach((m) => m && m.dispose()); else if (o.material) o.material.dispose(); });
+    for (const tx of ownedTextures) tx.dispose();
+    ownedTextures.clear();
+  }
+  return { group, update, setTheme, dispose };
+}
+// §2 底层贴图解析、程序化几何/噪声与 GLSL 着色器算子 --------------------------
 function _resolvePanoUrl(key) {
   const custom = typeof globalThis !== 'undefined' && globalThis.__SPRING_WIND_PANO_URLS;
   if (custom && custom[key]) return custom[key];
   try { return new URL('./textures/spring_wind_pano_' + key + '.jpg', import.meta.url).href; } catch (_) { return ''; }
 }
-async function _preloadAllPanos() {
-  if (typeof Image === 'undefined') return; await Promise.all(PANO_KEYS.map((k) => new Promise((res) => {
-    const url = _resolvePanoUrl(k); if (!url) { res(); return; }
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = () => { _PRELOADED_IMGS[k] = img; if (typeof img.decode === 'function') img.decode().then(res, res); else res(); };
-    img.onerror = () => res(); img.src = url; })));
-}
-_preloadAllPanos(); function _buildWindNoiseTextures(THREE, rng) {
+function _buildWindNoiseTextures(THREE, rng) {
   const N = 128, mask = N - 1, g0 = new Float32Array(N * N), g1 = new Float32Array(N * N), g2 = new Float32Array(N * N);
   for (let i = 0; i < N * N; i++) { g0[i] = rng(); g1[i] = rng(); g2[i] = rng(); }
   const bilerp = (arr, fx, fy, per) => {
@@ -284,112 +393,4 @@ function _pushReedBlade(bVerts, bMeta, ox, oz, az, hw, hTop, lean, bv, segs) {
     const cur = ring[s], nxt = ring[s + 1], tris = nxt.length === 1 ? [[cur[0], cur[1], nxt[0]]] : [[cur[0], cur[1], nxt[0]], [cur[1], nxt[1], nxt[0]]];
     for (const tri of tris) for (const v of tri) { bVerts.push(v[0], v[1], v[2]); bMeta.push(v[3], v[4], bv, az); }
   }
-}
-const _hasTheme = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(THEMES, k);
-export function createStage(kit, opts = {}) {
-  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026);
-  let themeKey = _hasTheme(opts.theme) ? opts.theme : STAGE_META.default_theme, disposed = false;
-  const pal = THEMES[themeKey], group = new THREE.Group(); group.name = 'SpringWillowWindMarshWilderness';
-  const { turfTex, blueTex } = _buildWindNoiseTextures(THREE, kit.rng((opts.seed ?? 2026) ^ 0x4a21));
-  const fallbackTex = new THREE.DataTexture(new Uint8Array([138, 166, 156, 255]), 1, 1, THREE.RGBAFormat); fallbackTex.needsUpdate = true;
-  const ownedTextures = new Set([turfTex, blueTex, fallbackTex]), panoTextures = {}, panoReady = {}; const ensurePanoTex = (k) => {
-    if (panoTextures[k]) return panoTextures[k]; if (_PRELOADED_IMGS[k]) {
-      const tx = new THREE.Texture(_PRELOADED_IMGS[k]); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping;
-      tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0; return tx;
-    }
-    panoTextures[k] = fallbackTex; panoReady[k] = 0.0; if (typeof Image !== 'undefined') {
-      const u = _resolvePanoUrl(k); if (u) {
-        const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => {
-          if (disposed) return;
-          const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping;
-          tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true;
-          ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0;
-          if (themeKey === k) for (const uObj of [skyUni, terrainUni, reedUni]) { uObj.uPano.value = tx; uObj.uHasPano.value = 1.0; }
-        }; im.onerror = () => {}; im.src = u;
-      }
-    }
-    return panoTextures[k]; };
-  for (const k of PANO_KEYS) ensurePanoTex(k);
-  const initTex = panoTextures[themeKey], initHas = panoReady[themeKey] || 0.0;
-  const mkBaseUni = () => ({
-    uPano: { value: initTex }, uTurf: { value: turfTex }, uBlue: { value: blueTex }, uHasPano: { value: initHas },
-    uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.62 },
-    uTip: { value: new THREE.Color(pal.reedTip) }, uMid: { value: new THREE.Color(pal.reedMid) },
-    uRoot: { value: new THREE.Color(pal.reedRoot) }, uStraw: { value: new THREE.Color(pal.straw) },
-    uSheen: { value: new THREE.Color(pal.sheen) }, uTop: { value: new THREE.Color(pal.skyTop) },
-    uHor: { value: new THREE.Color(pal.skyHor) }, uSunDir: { value: new THREE.Vector3().fromArray(pal.sunDir) },
-    uSunCol: { value: new THREE.Color(pal.sunCol) }
-  });
-  const skyUni = Object.assign(mkBaseUni(), { uStarAmt: { value: pal.starAmt } });
-  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 40, 22), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
-  const terrainUni = Object.assign(mkBaseUni(), { uWaterDeep: { value: new THREE.Color(pal.waterDeep) }, uWaterRim: { value: new THREE.Color(pal.waterRim) } });
-  const terGeo = new THREE.PlaneGeometry(80.0, 80.0, 126, 126); terGeo.rotateX(-Math.PI * 0.5);
-  const tPos = terGeo.attributes.position;
-  for (let i = 0; i < tPos.count; i++) tPos.setY(i, marshHeightJS(tPos.getX(i), tPos.getZ(i)));
-  terGeo.computeVertexNormals();
-  const terrainMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: terrainUni, vertexShader: TERRAIN_VERT, fragmentShader: TERRAIN_FRAG }));
-  terrainMesh.name = 'SpringMarshWaterTerrain'; group.add(terrainMesh); const TUFT_COUNT = 10200, INNER_TUFTS = 1350, bVerts = [], bMeta = [];
-  for (const [az, ro, hw, ht, ln, bv, sg] of [
-    [0.14, 0.068, 0.0031, 1.08, 0.34, 0.38, 2], [1.46, 0.072, 0.0052, 0.96, 0.38, 0.66, 2],
-    [2.82, 0.066, 0.0032, 0.92, 0.30, 0.24, 2], [4.12, 0.082, 0.0058, 0.68, 0.42, 0.88, 2], [5.38, 0.046, 0.0024, 1.24, 0.20, 0.08, 2]
-  ]) { _pushReedBlade(bVerts, bMeta, Math.cos(az) * ro, Math.sin(az) * ro, az, hw, ht, ln, bv, sg); }
-  const tuftGeo = new THREE.BufferGeometry();
-  tuftGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bVerts), 3));
-  tuftGeo.setAttribute('aBladeMeta', new THREE.BufferAttribute(new Float32Array(bMeta), 4));
-  const reedUni = mkBaseUni(), reedInst = new THREE.InstancedMesh(tuftGeo, new THREE.ShaderMaterial({ uniforms: reedUni, vertexShader: REED_VERT, fragmentShader: REED_FRAG, side: THREE.DoubleSide }), TUFT_COUNT);
-  reedInst.name = 'SpringReedAndSedgeTufts';
-  const dummy = new THREE.Object3D(), probePts = [[0, 0], [1.2, 1.2], [-1.2, 1.2], [1.2, -1.2], [-1.2, -1.2]];
-  let placed = 0; while (placed < TUFT_COUNT) {
-    const isInner = placed < INNER_TUFTS, u = rng();
-    const rad = isInner ? (0.48 + Math.pow(u, 0.78) * 2.22) : (3.48 + ((Math.exp(u * 2.35) - 1.0) / (Math.exp(2.35) - 1.0)) * 18.0);
-    const rawA = rng.range(-Math.PI, Math.PI), ang = rawA - (isInner ? 0.20 : 0.44) * Math.sin(rawA), gx = Math.sin(ang) * rad, gz = Math.cos(ang) * rad;
-    if (isInner && probePts.some((pt) => Math.hypot(gx - pt[0], gz - pt[1]) < 0.55)) continue;
-    if (!isInner && ((gz > 5.2 && Math.abs(gx - channelAJS(gz)) < 1.12) || (gz > 6.0 && Math.abs(gx - channelBJS(gz)) < 1.02))) continue;
-    const hScale = isInner ? rng.range(0.015, 0.020) : (rng.range(0.36, 0.78) * (0.76 + 0.24 * Math.min(1.0, (rad - 3.4) / 2.2)));
-    const wScale = isInner ? rng.range(0.85, 1.12) : rng.range(0.95, 1.42);
-    dummy.position.set(gx, marshHeightJS(gx, gz) - (isInner ? 0.002 : 0.012), gz);
-    dummy.rotation.set(0, rng.range(0, Math.PI * 2), 0); dummy.scale.set(wScale, hScale, wScale);
-    dummy.updateMatrix(); reedInst.setMatrixAt(placed++, dummy.matrix); }
-  reedInst.instanceMatrix.needsUpdate = true; group.add(reedInst); const PLUME_N = 18000, CATKIN_N = 14000, TOT_P = PLUME_N + CATKIN_N;
-  const pPos = new Float32Array(TOT_P * 3), pSeed = new Float32Array(TOT_P), pSize = new Float32Array(TOT_P), pKind = new Float32Array(TOT_P);
-  for (let i = 0; i < TOT_P; i++) {
-    const isCatkin = i >= PLUME_N; if (isCatkin) {
-      pPos[i * 3] = rng.range(-23.0, 23.0); pPos[i * 3 + 1] = rng.range(0.0, 7.2); pPos[i * 3 + 2] = rng.range(-10.0, 32.0);
-      pSize[i] = rng.range(0.055, 0.130); pKind[i] = 1.0; } else {
-      const rad = 3.25 + Math.pow(rng(), 1.12) * 18.5, rawA = rng.range(-Math.PI, Math.PI), ang = rawA - 0.38 * Math.sin(rawA);
-      const fx = Math.sin(ang) * rad, fz = Math.cos(ang) * rad;
-      const inWater = (fz > 5.2 && Math.abs(fx - channelAJS(fz)) < 1.18) || (fz > 6.0 && Math.abs(fx - channelBJS(fz)) < 1.08);
-      pPos[i * 3] = fx; pPos[i * 3 + 1] = marshHeightJS(fx, fz) + rng.range(0.28, 0.62); pPos[i * 3 + 2] = fz;
-      pSize[i] = inWater ? 0.0 : rng.range(0.085, 0.155); pKind[i] = 0.0; }
-    pSeed[i] = rng(); }
-  const pGeo = new THREE.BufferGeometry();
-  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('aSeed', new THREE.BufferAttribute(pSeed, 1));
-  pGeo.setAttribute('aSize', new THREE.BufferAttribute(pSize, 1)); pGeo.setAttribute('aKind', new THREE.BufferAttribute(pKind, 1));
-  const catkinUni = {
-    uTurf: { value: turfTex }, uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.62 },
-    uPlume: { value: new THREE.Color(pal.plume) }, uCatkin: { value: new THREE.Color(pal.catkin) }, uSheen: { value: new THREE.Color(pal.sheen) }
-  };
-  const catkinPoints = new THREE.Points(pGeo, new THREE.ShaderMaterial({ uniforms: catkinUni, vertexShader: CATKIN_VERT, fragmentShader: CATKIN_FRAG, transparent: true, depthWrite: false }));
-  catkinPoints.name = 'WillowCatkinsAndWindStreamers'; group.add(catkinPoints);
-  function update(bus = {}) {
-    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0;
-    const climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
-    const mid = Number.isFinite(Number(bus.mid)) ? Math.max(0, Math.min(2, Number(bus.mid))) : 0.35;
-    const rawW = bus.wind !== undefined ? Number(bus.wind) : NaN;
-    const wind = Number.isFinite(rawW) ? Math.max(0, Math.min(2, rawW)) : (0.54 + 0.52 * climax + 0.18 * mid);
-    for (const uObj of [skyUni, terrainUni, reedUni, catkinUni]) { uObj.uTime.value = t; uObj.uClimax.value = climax; if (uObj.uWind) uObj.uWind.value = wind; }
-  }
-  function setTheme(nextKey) {
-    if (!_hasTheme(nextKey)) return false;
-    themeKey = nextKey; const np = THEMES[themeKey], tx = ensurePanoTex(themeKey), has = panoReady[themeKey] || 0.0;
-    skyUni.uStarAmt.value = np.starAmt; for (const uni of [skyUni, terrainUni, reedUni]) {
-      uni.uPano.value = tx; uni.uHasPano.value = has; uni.uTip.value.setHex(np.reedTip); uni.uMid.value.setHex(np.reedMid);
-      uni.uRoot.value.setHex(np.reedRoot); uni.uStraw.value.setHex(np.straw); uni.uSheen.value.setHex(np.sheen);
-      uni.uTop.value.setHex(np.skyTop); uni.uHor.value.setHex(np.skyHor); uni.uSunDir.value.fromArray(np.sunDir); uni.uSunCol.value.setHex(np.sunCol);
-    }
-    terrainUni.uWaterDeep.value.setHex(np.waterDeep); terrainUni.uWaterRim.value.setHex(np.waterRim);
-    catkinUni.uPlume.value.setHex(np.plume); catkinUni.uCatkin.value.setHex(np.catkin); catkinUni.uSheen.value.setHex(np.sheen);
-    return true; }
-  update({});
-  return { group, update, setTheme, dispose: () => { disposed = true; for (const tx of ownedTextures) tx.dispose(); ownedTextures.clear(); } };
 }

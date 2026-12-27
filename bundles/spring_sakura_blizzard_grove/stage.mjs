@@ -5,7 +5,9 @@
  * - 地面 (SakuraMirrorSlateAndMoat): Y=0 湿润京都青石舞池（雨水镜面倒影 + 石缝积瓣）与外环落樱花筏镜水
  * - 层 1 (SakuraBlizzard3DPetals): 14,000 片真 3D 鞍形弯曲樱瓣（10,500 空中 3D 双轴翻滚樱吹雪 + 3,500 水面花筏/风起落瓣），fwidth() 心形缺口 SDF 镂空 + depthWrite:true + 逆光透射
  * - 层 2 (SakuraCanopyAndBokeh): 18,000 远林 R>12m 落樱 + 暮光浮尘/夜樱流萤 + 柔和前景散景光斑
+ * 流水线索引：§0 STAGE_META 与主题调色表 -> §1 createStage() 主干装配 -> §2 贴图/噪声/几何与 GLSL 算子
  */
+// §0 单一受控规则表（STAGE_META 与主题调色盘） --------------------------------
 export const STAGE_META = {
   id: 'spring_sakura_blizzard_grove', title: '樱吹雪 · 落樱镜水林 (SAKURA BLIZZARD · 5 CM/S)',
   engine: 'vmd_stage_module_v1', topology: 'arena_360', deck_radius_m: 4.6,
@@ -28,23 +30,115 @@ const THEMES = {
     fog: 0x1e2c48, sunDir: [-0.26, 0.40, 0.88], sunCol: 0xc6dcff, lanternAmt: 0.94, starAmt: 0.86
   }
 };
-const PANO_KEYS = ['shinkai_twilight', 'morning_mist_sakura', 'yozakura_lantern'], _PRELOADED_IMGS = {};
+const PANO_KEYS = ['shinkai_twilight', 'morning_mist_sakura', 'yozakura_lantern'];
 const _hasTheme = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(THEMES, k);
+// §1 主干装配函数 createStage() -----------------------------------------------
+export function createStage(kit, opts = {}) {
+  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026);
+  let themeKey = _hasTheme(opts.theme) ? opts.theme : STAGE_META.default_theme, disposed = false;
+  const pal = THEMES[themeKey], group = new THREE.Group(); group.name = 'SakuraBlizzardGroveSanctuary';
+  const { noiseTex, blueTex } = _buildGroveNoise(THREE, kit.rng((opts.seed ?? 2026) ^ 0x5a7c));
+  const fallbackTex = new THREE.DataTexture(new Uint8Array([140, 126, 138, 255]), 1, 1, THREE.RGBAFormat); fallbackTex.needsUpdate = true;
+  const ownedTextures = new Set([noiseTex, blueTex, fallbackTex]), panoTextures = {}, panoReady = {};
+  const ensurePanoTex = (k) => {
+    if (panoTextures[k]) return panoTextures[k];
+    panoTextures[k] = fallbackTex; panoReady[k] = 0.0;
+    if (typeof Image !== 'undefined') { const u = _resolvePanoUrl(k); if (u) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { if (disposed) return; const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0; if (themeKey === k) for (const uObj of [skyUni, gndUni, pet3Uni]) { uObj.uPano.value = tx; uObj.uHasPano.value = 1.0; } }; im.onerror = () => {}; im.src = u; } }
+    return panoTextures[k];
+  };
+  for (const k of PANO_KEYS) ensurePanoTex(k);
+  const initTex = panoTextures[themeKey], initHas = panoReady[themeKey] || 0.0;
+  const mkBaseUni = () => ({
+    uPano: { value: initTex }, uNoise: { value: noiseTex }, uBlue: { value: blueTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.52 },
+    uStoneDark: { value: new THREE.Color(pal.stoneDark) }, uStoneWet: { value: new THREE.Color(pal.stoneWet) }, uMoss: { value: new THREE.Color(pal.mossCol) },
+    uWaterDeep: { value: new THREE.Color(pal.waterDeep) }, uWaterRim: { value: new THREE.Color(pal.waterRim) },
+    uPetalTip: { value: new THREE.Color(pal.petalTip) }, uPetalBase: { value: new THREE.Color(pal.petalBase) }, uPetalDeep: { value: new THREE.Color(pal.petalDeep) },
+    uTop: { value: new THREE.Color(pal.skyTop) }, uHor: { value: new THREE.Color(pal.skyHor) }, uSunDir: { value: new THREE.Vector3().fromArray(pal.sunDir) },
+    uSunCol: { value: new THREE.Color(pal.sunCol) }, uLantern: { value: pal.lanternAmt }, uStarAmt: { value: pal.starAmt }
+  });
+  const skyUni = mkBaseUni();
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 40, 22), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
+  const gndUni = mkBaseUni(), terGeo = new THREE.PlaneGeometry(80.0, 80.0, 126, 126); terGeo.rotateX(-Math.PI * 0.5);
+  const tPos = terGeo.attributes.position; for (let i = 0; i < tPos.count; i++) tPos.setY(i, groveHeightJS(tPos.getX(i), tPos.getZ(i)));
+  terGeo.computeVertexNormals();
+  const groundMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: gndUni, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG }));
+  groundMesh.name = 'SakuraMirrorSlateAndMoat'; group.add(groundMesh);
+  // 14,000 片真 3D 鞍形弯曲翻滚樱花瓣（56,000 tris，总三角面 89,432 <= 250,000）
+  const AIR_N = 10500, REST_N = 3500, PETAL_N = AIR_N + REST_N;
+  const pGeo3 = _buildCurvedPetalGeo(THREE), aOff = new Float32Array(PETAL_N * 4), aPar = new Float32Array(PETAL_N * 4);
+  for (let i = 0; i < PETAL_N; i++) {
+    const isAir = i < AIR_N, seed = rng();
+    if (isAir) {
+      const isNear = i < 2800;
+      aOff[i * 4] = isNear ? rng.range(-7.5, 7.5) : rng.range(-18.5, 18.5);
+      aOff[i * 4 + 1] = rng.range(0.15, isNear ? 6.5 : 10.6);
+      aOff[i * 4 + 2] = isNear ? rng.range(-4.5, 11.5) : rng.range(-7.5, 25.5);
+      aOff[i * 4 + 3] = rng.range(0.75, 1.42);
+      aPar[i * 4] = seed; aPar[i * 4 + 1] = rng.range(0.32, 0.72); aPar[i * 4 + 2] = rng.range(0.55, 1.35); aPar[i * 4 + 3] = 0.0;
+    } else {
+      const isRim = rng() < 0.35, rad = isRim ? rng.range(2.9, 4.6) : rng.range(5.0, 14.2), ang = rng.range(-Math.PI, Math.PI);
+      const px = Math.cos(ang) * rad, pz = Math.sin(ang) * rad;
+      aOff[i * 4] = px; aOff[i * 4 + 1] = groveHeightJS(px, pz) + 0.015; aOff[i * 4 + 2] = pz; aOff[i * 4 + 3] = rng.range(0.72, 1.25);
+      aPar[i * 4] = seed; aPar[i * 4 + 1] = 0.0; aPar[i * 4 + 2] = 0.0; aPar[i * 4 + 3] = 1.0;
+    }
+  }
+  pGeo3.setAttribute('aOffset', new THREE.InstancedBufferAttribute(aOff, 4));
+  pGeo3.setAttribute('aParams', new THREE.InstancedBufferAttribute(aPar, 4));
+  const pet3Uni = mkBaseUni(), pet3Inst = new THREE.InstancedMesh(pGeo3, new THREE.ShaderMaterial({
+    uniforms: pet3Uni, vertexShader: PETAL3D_VERT, fragmentShader: PETAL3D_FRAG, side: THREE.DoubleSide, transparent: false, depthWrite: true, extensions: { derivatives: true }
+  }), PETAL_N);
+  pet3Inst.name = 'SakuraBlizzard3DPetals'; pet3Inst.frustumCulled = false;
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < PETAL_N; i++) { const a = (i / PETAL_N) * Math.PI * 2; dummy.position.set(Math.cos(a) * 3.6, 0.002, Math.sin(a) * 3.6); dummy.scale.setScalar(0.001); dummy.updateMatrix(); pet3Inst.setMatrixAt(i, dummy.matrix); }
+  pet3Inst.instanceMatrix.needsUpdate = true; group.add(pet3Inst);
+  // 18,000 远林 R>12m 落樱幕 + 暖金流萤浮尘 + 前景柔焦散景
+  const FAR_N = 12000, GLOW_N = 4000, BOK_N = 2000, TOT_B = FAR_N + GLOW_N + BOK_N;
+  const bPos = new Float32Array(TOT_B * 3), bSeed = new Float32Array(TOT_B), bSize = new Float32Array(TOT_B), bKind = new Float32Array(TOT_B);
+  for (let i = 0; i < TOT_B; i++) {
+    if (i < FAR_N) { const rad = 12.2 + Math.pow(rng(), 1.1) * 16.0, ang = rng.range(-Math.PI, Math.PI); bPos[i * 3] = Math.sin(ang) * rad; bPos[i * 3 + 1] = rng.range(0.3, 9.4); bPos[i * 3 + 2] = Math.cos(ang) * rad; bSize[i] = rng.range(0.06, 0.13); bKind[i] = 0.0; }
+    else if (i < FAR_N + GLOW_N) { const rad = 2.6 + Math.pow(rng(), 0.85) * 18.0, ang = rng.range(-Math.PI, Math.PI); bPos[i * 3] = Math.sin(ang) * rad; bPos[i * 3 + 1] = rng.range(0.35, 5.4); bPos[i * 3 + 2] = Math.cos(ang) * rad; bSize[i] = rng.range(0.032, 0.068); bKind[i] = 1.0; }
+    else { bPos[i * 3] = rng.range(-7.5, 7.5); bPos[i * 3 + 1] = rng.range(0.35, 5.4); bPos[i * 3 + 2] = rng.range(-5.5, 4.5); bSize[i] = rng.range(0.075, 0.155); bKind[i] = 2.0; }
+    bSeed[i] = rng();
+  }
+  const bGeo = new THREE.BufferGeometry(); bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+  bGeo.setAttribute('aSeed', new THREE.BufferAttribute(bSeed, 1)); bGeo.setAttribute('aSize', new THREE.BufferAttribute(bSize, 1)); bGeo.setAttribute('aKind', new THREE.BufferAttribute(bKind, 1));
+  const bokUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.52 }, uLantern: { value: pal.lanternAmt }, uPetalTip: { value: new THREE.Color(pal.petalTip) }, uPetalBase: { value: new THREE.Color(pal.petalBase) }, uSunCol: { value: new THREE.Color(pal.sunCol) } };
+  const bokPts = new THREE.Points(bGeo, new THREE.ShaderMaterial({ uniforms: bokUni, vertexShader: BOKEH_VERT, fragmentShader: BOKEH_FRAG, transparent: true, depthWrite: false }));
+  bokPts.name = 'SakuraCanopyAndBokeh'; group.add(bokPts);
+  function update(bus = {}) {
+    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0, climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
+    const mid = Number.isFinite(Number(bus.mid)) ? Math.max(0, Math.min(2, Number(bus.mid))) : 0.35, rawW = bus.wind !== undefined ? Number(bus.wind) : NaN;
+    const wind = Number.isFinite(rawW) ? Math.max(0, Math.min(2, rawW)) : (0.48 + 0.52 * climax + 0.16 * mid);
+    for (const uObj of [skyUni, gndUni, pet3Uni, bokUni]) { uObj.uTime.value = t; uObj.uClimax.value = climax; if (uObj.uWind) uObj.uWind.value = wind; }
+  }
+  function setTheme(nextKey) {
+    if (!_hasTheme(nextKey)) return false;
+    themeKey = nextKey; const np = THEMES[themeKey], tx = ensurePanoTex(themeKey), has = panoReady[themeKey] || 0.0;
+    for (const uni of [skyUni, gndUni, pet3Uni]) {
+      uni.uPano.value = tx; uni.uHasPano.value = has; uni.uStoneDark.value.setHex(np.stoneDark); uni.uStoneWet.value.setHex(np.stoneWet);
+      uni.uMoss.value.setHex(np.mossCol); uni.uWaterDeep.value.setHex(np.waterDeep); uni.uWaterRim.value.setHex(np.waterRim);
+      uni.uPetalTip.value.setHex(np.petalTip); uni.uPetalBase.value.setHex(np.petalBase); uni.uPetalDeep.value.setHex(np.petalDeep);
+      uni.uTop.value.setHex(np.skyTop); uni.uHor.value.setHex(np.skyHor); uni.uSunDir.value.fromArray(np.sunDir); uni.uSunCol.value.setHex(np.sunCol);
+      uni.uLantern.value = np.lanternAmt; uni.uStarAmt.value = np.starAmt;
+    }
+    bokUni.uLantern.value = np.lanternAmt; bokUni.uPetalTip.value.setHex(np.petalTip); bokUni.uPetalBase.value.setHex(np.petalBase); bokUni.uSunCol.value.setHex(np.sunCol);
+    return true;
+  }
+  update({});
+  function dispose() {
+    disposed = true;
+    group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (Array.isArray(o.material)) o.material.forEach((m) => m && m.dispose()); else if (o.material) o.material.dispose(); });
+    for (const tx of ownedTextures) tx.dispose();
+    ownedTextures.clear();
+  }
+  return { group, update, setTheme, dispose };
+}
+// §2 底层贴图解析、程序化几何/噪声与 GLSL 着色器算子 --------------------------
 function _resolvePanoUrl(key) {
   const custom = typeof globalThis !== 'undefined' && globalThis.__SAKURA_BLIZZARD_PANO_URLS;
   if (custom && custom[key]) return custom[key];
   try { return new URL('./textures/sakura_blizzard_pano_' + key + '.jpg', import.meta.url).href; } catch (_) { return ''; }
 }
-async function _preloadAllPanos() {
-  if (typeof Image === 'undefined') return;
-  await Promise.all(PANO_KEYS.map((k) => new Promise((res) => {
-    const url = _resolvePanoUrl(k); if (!url) { res(); return; }
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = () => { _PRELOADED_IMGS[k] = img; if (typeof img.decode === 'function') img.decode().then(res, res); else res(); };
-    img.onerror = () => res(); img.src = url;
-  })));
-}
-_preloadAllPanos();
 function _buildGroveNoise(THREE, rng) {
   const N = 128, mask = N - 1, g0 = new Float32Array(N * N), g1 = new Float32Array(N * N); for (let i = 0; i < N * N; i++) { g0[i] = rng(); g1[i] = rng(); }
   const bilerp = (arr, fx, fy, per) => { const x0 = ((Math.floor(fx) % per) + per) % per, y0 = ((Math.floor(fy) % per) + per) % per, x1 = (x0 + 1) % per, y1 = (y0 + 1) % per, tx = fx - Math.floor(fx), ty = fy - Math.floor(fy), u = tx * tx * (3 - 2 * tx), v = ty * ty * (3 - 2 * ty); return (arr[y0 * N + x0] * (1 - u) + arr[y0 * N + x1] * u) * (1 - v) + (arr[y1 * N + x0] * (1 - u) + arr[y1 * N + x1] * u) * v; };
@@ -258,99 +352,4 @@ function _buildCurvedPetalGeo(THREE) {
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
   geo.computeVertexNormals(); return geo;
-}
-export function createStage(kit, opts = {}) {
-  const { THREE } = kit, rng = kit.rng(opts.seed ?? 2026);
-  let themeKey = _hasTheme(opts.theme) ? opts.theme : STAGE_META.default_theme, disposed = false;
-  const pal = THEMES[themeKey], group = new THREE.Group(); group.name = 'SakuraBlizzardGroveSanctuary';
-  const { noiseTex, blueTex } = _buildGroveNoise(THREE, kit.rng((opts.seed ?? 2026) ^ 0x5a7c));
-  const fallbackTex = new THREE.DataTexture(new Uint8Array([140, 126, 138, 255]), 1, 1, THREE.RGBAFormat); fallbackTex.needsUpdate = true;
-  const ownedTextures = new Set([noiseTex, blueTex, fallbackTex]), panoTextures = {}, panoReady = {};
-  const ensurePanoTex = (k) => {
-    if (panoTextures[k]) return panoTextures[k];
-    if (_PRELOADED_IMGS[k]) { const tx = new THREE.Texture(_PRELOADED_IMGS[k]); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0; return tx; }
-    panoTextures[k] = fallbackTex; panoReady[k] = 0.0;
-    if (typeof Image !== 'undefined') { const u = _resolvePanoUrl(k); if (u) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { if (disposed) return; const tx = new THREE.Texture(im); tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; ownedTextures.add(tx); panoTextures[k] = tx; panoReady[k] = 1.0; if (themeKey === k) for (const uObj of [skyUni, gndUni, pet3Uni]) { uObj.uPano.value = tx; uObj.uHasPano.value = 1.0; } }; im.onerror = () => {}; im.src = u; } }
-    return panoTextures[k];
-  };
-  for (const k of PANO_KEYS) ensurePanoTex(k);
-  const initTex = panoTextures[themeKey], initHas = panoReady[themeKey] || 0.0;
-  const mkBaseUni = () => ({
-    uPano: { value: initTex }, uNoise: { value: noiseTex }, uBlue: { value: blueTex }, uHasPano: { value: initHas }, uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.52 },
-    uStoneDark: { value: new THREE.Color(pal.stoneDark) }, uStoneWet: { value: new THREE.Color(pal.stoneWet) }, uMoss: { value: new THREE.Color(pal.mossCol) },
-    uWaterDeep: { value: new THREE.Color(pal.waterDeep) }, uWaterRim: { value: new THREE.Color(pal.waterRim) },
-    uPetalTip: { value: new THREE.Color(pal.petalTip) }, uPetalBase: { value: new THREE.Color(pal.petalBase) }, uPetalDeep: { value: new THREE.Color(pal.petalDeep) },
-    uTop: { value: new THREE.Color(pal.skyTop) }, uHor: { value: new THREE.Color(pal.skyHor) }, uSunDir: { value: new THREE.Vector3().fromArray(pal.sunDir) },
-    uSunCol: { value: new THREE.Color(pal.sunCol) }, uLantern: { value: pal.lanternAmt }, uStarAmt: { value: pal.starAmt }
-  });
-  const skyUni = mkBaseUni();
-  group.add(new THREE.Mesh(new THREE.SphereGeometry(48.5, 40, 22), new THREE.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })));
-  const gndUni = mkBaseUni(), terGeo = new THREE.PlaneGeometry(80.0, 80.0, 126, 126); terGeo.rotateX(-Math.PI * 0.5);
-  const tPos = terGeo.attributes.position; for (let i = 0; i < tPos.count; i++) tPos.setY(i, groveHeightJS(tPos.getX(i), tPos.getZ(i)));
-  terGeo.computeVertexNormals();
-  const groundMesh = new THREE.Mesh(terGeo, new THREE.ShaderMaterial({ uniforms: gndUni, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG }));
-  groundMesh.name = 'SakuraMirrorSlateAndMoat'; group.add(groundMesh);
-  // 14,000 片真 3D 鞍形弯曲翻滚樱花瓣（56,000 tris，总三角面 89,432 <= 250,000）
-  const AIR_N = 10500, REST_N = 3500, PETAL_N = AIR_N + REST_N;
-  const pGeo3 = _buildCurvedPetalGeo(THREE), aOff = new Float32Array(PETAL_N * 4), aPar = new Float32Array(PETAL_N * 4);
-  for (let i = 0; i < PETAL_N; i++) {
-    const isAir = i < AIR_N, seed = rng();
-    if (isAir) {
-      const isNear = i < 2800;
-      aOff[i * 4] = isNear ? rng.range(-7.5, 7.5) : rng.range(-18.5, 18.5);
-      aOff[i * 4 + 1] = rng.range(0.15, isNear ? 6.5 : 10.6);
-      aOff[i * 4 + 2] = isNear ? rng.range(-4.5, 11.5) : rng.range(-7.5, 25.5);
-      aOff[i * 4 + 3] = rng.range(0.75, 1.42);
-      aPar[i * 4] = seed; aPar[i * 4 + 1] = rng.range(0.32, 0.72); aPar[i * 4 + 2] = rng.range(0.55, 1.35); aPar[i * 4 + 3] = 0.0;
-    } else {
-      const isRim = rng() < 0.35, rad = isRim ? rng.range(2.9, 4.6) : rng.range(5.0, 14.2), ang = rng.range(-Math.PI, Math.PI);
-      const px = Math.cos(ang) * rad, pz = Math.sin(ang) * rad;
-      aOff[i * 4] = px; aOff[i * 4 + 1] = groveHeightJS(px, pz) + 0.015; aOff[i * 4 + 2] = pz; aOff[i * 4 + 3] = rng.range(0.72, 1.25);
-      aPar[i * 4] = seed; aPar[i * 4 + 1] = 0.0; aPar[i * 4 + 2] = 0.0; aPar[i * 4 + 3] = 1.0;
-    }
-  }
-  pGeo3.setAttribute('aOffset', new THREE.InstancedBufferAttribute(aOff, 4));
-  pGeo3.setAttribute('aParams', new THREE.InstancedBufferAttribute(aPar, 4));
-  const pet3Uni = mkBaseUni(), pet3Inst = new THREE.InstancedMesh(pGeo3, new THREE.ShaderMaterial({
-    uniforms: pet3Uni, vertexShader: PETAL3D_VERT, fragmentShader: PETAL3D_FRAG, side: THREE.DoubleSide, transparent: false, depthWrite: true, extensions: { derivatives: true }
-  }), PETAL_N);
-  pet3Inst.name = 'SakuraBlizzard3DPetals'; pet3Inst.frustumCulled = false;
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < PETAL_N; i++) { const a = (i / PETAL_N) * Math.PI * 2; dummy.position.set(Math.cos(a) * 3.6, 0.002, Math.sin(a) * 3.6); dummy.scale.setScalar(0.001); dummy.updateMatrix(); pet3Inst.setMatrixAt(i, dummy.matrix); }
-  pet3Inst.instanceMatrix.needsUpdate = true; group.add(pet3Inst);
-  // 18,000 远林 R>12m 落樱幕 + 暖金流萤浮尘 + 前景柔焦散景
-  const FAR_N = 12000, GLOW_N = 4000, BOK_N = 2000, TOT_B = FAR_N + GLOW_N + BOK_N;
-  const bPos = new Float32Array(TOT_B * 3), bSeed = new Float32Array(TOT_B), bSize = new Float32Array(TOT_B), bKind = new Float32Array(TOT_B);
-  for (let i = 0; i < TOT_B; i++) {
-    if (i < FAR_N) { const rad = 12.2 + Math.pow(rng(), 1.1) * 16.0, ang = rng.range(-Math.PI, Math.PI); bPos[i * 3] = Math.sin(ang) * rad; bPos[i * 3 + 1] = rng.range(0.3, 9.4); bPos[i * 3 + 2] = Math.cos(ang) * rad; bSize[i] = rng.range(0.06, 0.13); bKind[i] = 0.0; }
-    else if (i < FAR_N + GLOW_N) { const rad = 2.6 + Math.pow(rng(), 0.85) * 18.0, ang = rng.range(-Math.PI, Math.PI); bPos[i * 3] = Math.sin(ang) * rad; bPos[i * 3 + 1] = rng.range(0.35, 5.4); bPos[i * 3 + 2] = Math.cos(ang) * rad; bSize[i] = rng.range(0.032, 0.068); bKind[i] = 1.0; }
-    else { bPos[i * 3] = rng.range(-7.5, 7.5); bPos[i * 3 + 1] = rng.range(0.35, 5.4); bPos[i * 3 + 2] = rng.range(-5.5, 4.5); bSize[i] = rng.range(0.075, 0.155); bKind[i] = 2.0; }
-    bSeed[i] = rng();
-  }
-  const bGeo = new THREE.BufferGeometry(); bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
-  bGeo.setAttribute('aSeed', new THREE.BufferAttribute(bSeed, 1)); bGeo.setAttribute('aSize', new THREE.BufferAttribute(bSize, 1)); bGeo.setAttribute('aKind', new THREE.BufferAttribute(bKind, 1));
-  const bokUni = { uTime: { value: 0 }, uClimax: { value: 0 }, uWind: { value: 0.52 }, uLantern: { value: pal.lanternAmt }, uPetalTip: { value: new THREE.Color(pal.petalTip) }, uPetalBase: { value: new THREE.Color(pal.petalBase) }, uSunCol: { value: new THREE.Color(pal.sunCol) } };
-  const bokPts = new THREE.Points(bGeo, new THREE.ShaderMaterial({ uniforms: bokUni, vertexShader: BOKEH_VERT, fragmentShader: BOKEH_FRAG, transparent: true, depthWrite: false }));
-  bokPts.name = 'SakuraCanopyAndBokeh'; group.add(bokPts);
-  function update(bus = {}) {
-    const t = Number.isFinite(Number(bus.time)) ? Number(bus.time) : 0, climax = Number.isFinite(Number(bus.climax)) ? Math.max(0, Math.min(2, Number(bus.climax))) : 0;
-    const mid = Number.isFinite(Number(bus.mid)) ? Math.max(0, Math.min(2, Number(bus.mid))) : 0.35, rawW = bus.wind !== undefined ? Number(bus.wind) : NaN;
-    const wind = Number.isFinite(rawW) ? Math.max(0, Math.min(2, rawW)) : (0.48 + 0.52 * climax + 0.16 * mid);
-    for (const uObj of [skyUni, gndUni, pet3Uni, bokUni]) { uObj.uTime.value = t; uObj.uClimax.value = climax; if (uObj.uWind) uObj.uWind.value = wind; }
-  }
-  function setTheme(nextKey) {
-    if (!_hasTheme(nextKey)) return false;
-    themeKey = nextKey; const np = THEMES[themeKey], tx = ensurePanoTex(themeKey), has = panoReady[themeKey] || 0.0;
-    for (const uni of [skyUni, gndUni, pet3Uni]) {
-      uni.uPano.value = tx; uni.uHasPano.value = has; uni.uStoneDark.value.setHex(np.stoneDark); uni.uStoneWet.value.setHex(np.stoneWet);
-      uni.uMoss.value.setHex(np.mossCol); uni.uWaterDeep.value.setHex(np.waterDeep); uni.uWaterRim.value.setHex(np.waterRim);
-      uni.uPetalTip.value.setHex(np.petalTip); uni.uPetalBase.value.setHex(np.petalBase); uni.uPetalDeep.value.setHex(np.petalDeep);
-      uni.uTop.value.setHex(np.skyTop); uni.uHor.value.setHex(np.skyHor); uni.uSunDir.value.fromArray(np.sunDir); uni.uSunCol.value.setHex(np.sunCol);
-      uni.uLantern.value = np.lanternAmt; uni.uStarAmt.value = np.starAmt;
-    }
-    bokUni.uLantern.value = np.lanternAmt; bokUni.uPetalTip.value.setHex(np.petalTip); bokUni.uPetalBase.value.setHex(np.petalBase); bokUni.uSunCol.value.setHex(np.sunCol);
-    return true;
-  }
-  update({});
-  return { group, update, setTheme, dispose: () => { disposed = true; for (const tx of ownedTextures) tx.dispose(); ownedTextures.clear(); } };
 }
