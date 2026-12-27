@@ -1,0 +1,40 @@
+{
+  "schema_version": "vmd_scene_card.v1",
+  "stage_id": "spring_sakura_blizzard_grove",
+  "title": "樱吹雪 · 落樱镜水林 (SAKURA BLIZZARD · 5 CM/S)",
+  "archetype": "pure_nature_sakura_blizzard",
+  "seasons": [
+    "spring"
+  ],
+  "supports_timelapse": false,
+  "mood_tags": [
+    "spring",
+    "sakura",
+    "petals",
+    "wet_slate",
+    "poetic",
+    "melancholic"
+  ],
+  "luma_band": "mid",
+  "anchors": [
+    "wet_kyoto_slate",
+    "sakura_blizzard",
+    "petal_raft_moat",
+    "distant_grove"
+  ],
+  "topology": "arena_360",
+  "deck_radius_m": 4.6,
+  "recommended_aspects": [
+    "21:9",
+    "16:9",
+    "9:16"
+  ],
+  "themes": [
+    "shinkai_twilight",
+    "morning_mist_sakura",
+    "yozakura_lantern"
+  ],
+  "default_theme": "shinkai_twilight",
+  "entry_mjs": "stage.mjs",
+  "source": "vmd_studio_repo/data/stages/js_stages/spring_sakura_blizzard_grove.mjs"
+}

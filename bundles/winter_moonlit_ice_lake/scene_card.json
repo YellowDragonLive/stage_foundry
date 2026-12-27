@@ -1,0 +1,40 @@
+{
+  "schema_version": "vmd_scene_card.v1",
+  "stage_id": "winter_moonlit_ice_lake",
+  "title": "寒江孤月玄冰湖 · 极夜玄冰镜湖与碎银月道 (WINTER · MOONLIT ICE LAKE)",
+  "archetype": "pure_nature_moonlit_ice_lake",
+  "seasons": [
+    "winter"
+  ],
+  "supports_timelapse": false,
+  "mood_tags": [
+    "winter",
+    "moon",
+    "ice_lake",
+    "night",
+    "solitude",
+    "ethereal"
+  ],
+  "luma_band": "dark",
+  "anchors": [
+    "obsidian_ice_mirror",
+    "parallax_ice_cracks",
+    "silver_moon_path",
+    "diamond_ice_dust"
+  ],
+  "topology": "open_horizon",
+  "deck_radius_m": 4.6,
+  "recommended_aspects": [
+    "21:9",
+    "16:9",
+    "9:16"
+  ],
+  "themes": [
+    "obsidian_silver_moon",
+    "celestial_star_ice",
+    "pale_frost_moonset"
+  ],
+  "default_theme": "obsidian_silver_moon",
+  "entry_mjs": "stage.mjs",
+  "source": "vmd_studio_repo/data/stages/js_stages/winter_moonlit_ice_lake.mjs"
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": "vmd_scene_card.v1",
+  "stage_id": "four_seasons_anchored_valley",
+  "title": "同址四季山溪谷 · 像素锁远山与 S 形浅溪延时蜕变 (ANCHORED FOUR SEASONS)",
+  "archetype": "anchored_four_seasons_valley",
+  "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+  ],
+  "supports_timelapse": true,
+  "mood_tags": [
+    "poetic",
+    "serene",
+    "epic",
+    "nostalgic",
+    "timelapse",
+    "four_seasons"
+  ],
+  "luma_band": "mid",
+  "anchors": [
+    "lone_tree",
+    "twin_peaks",
+    "winding_brook",
+    "moss_slate"
+  ],
+  "topology": "arena_360",
+  "deck_radius_m": 4.4,
+  "recommended_aspects": [
+    "21:9",
+    "16:9"
+  ],
+  "themes": [
+    "timelapse",
+    "spring_dawn",
+    "summer_noon",
+    "autumn_dusk",
+    "winter_moon"
+  ],
+  "default_theme": "timelapse",
+  "entry_mjs": "stage.mjs",
+  "source": "vmd_studio_repo/data/stages/js_stages/four_seasons_anchored_valley.mjs"
+}

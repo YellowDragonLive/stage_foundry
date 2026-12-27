@@ -1,0 +1,52 @@
+# ============================================================================
+# stage_foundry — 3D Stage Asset Foundry & Scene Library .gitignore
+# 核心红线：零二进制大文件污染，GitHub 仅追踪纯文本代码/元数据 (.py/.mjs/.json/.md/.toml)
+# ============================================================================
+
+# 1. 本地环景贴图、母板原图、3D 模型与多媒体二进制全局拦截
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.tga
+*.bmp
+*.hdr
+*.exr
+*.glb
+*.gltf
+*.fbx
+*.blend
+*.blend1
+*.psd
+*.mp4
+*.webm
+*.mov
+*.wav
+*.zip
+*.7z
+*.tar.gz
+
+# 2. 本地生成母板、跑批中间产物与临时工作目录
+raw_plates/
+out/
+artifacts/
+_tmp*/
+_work*/
+
+# 3. Python / Node / IDE / OS 常规环境忽略
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+*.egg-info/
+dist/
+build/
+.env
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.workbuddy/

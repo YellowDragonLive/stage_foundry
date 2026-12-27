@@ -1,0 +1,40 @@
+{
+  "schema_version": "vmd_scene_card.v1",
+  "stage_id": "winter_rime_snow_gorge",
+  "title": "凛冬雾凇雪峡 · 千树雾凇与变速鹅毛大雪 (WINTER · RIME SNOW GORGE)",
+  "archetype": "pure_nature_rime_gorge",
+  "seasons": [
+    "winter"
+  ],
+  "supports_timelapse": false,
+  "mood_tags": [
+    "winter",
+    "snow",
+    "gorge",
+    "rime",
+    "crisp",
+    "tranquil"
+  ],
+  "luma_band": "bright",
+  "anchors": [
+    "rime_pine_gorge",
+    "velvet_snow_deck",
+    "pendulum_snowfall",
+    "frost_crystals"
+  ],
+  "topology": "arena_360",
+  "deck_radius_m": 4.6,
+  "recommended_aspects": [
+    "21:9",
+    "16:9",
+    "9:16"
+  ],
+  "themes": [
+    "silver_rime_mist",
+    "twilight_heavy_snow",
+    "amber_first_clear"
+  ],
+  "default_theme": "silver_rime_mist",
+  "entry_mjs": "stage.mjs",
+  "source": "vmd_studio_repo/data/stages/js_stages/winter_rime_snow_gorge.mjs"
+}

@@ -1,0 +1,338 @@
+{
+  "schema_version": "vmd_scene_index.v1",
+  "bundle_count": 8,
+  "cards": [
+    {
+      "schema_version": "vmd_scene_card.v1",
+      "stage_id": "autumn_maple_ginkgo_stream",
+      "title": "金秋 · 红枫银杏流霞涧 (AUTUMN · KOMOREBI MAPLE & GINKGO)",
+      "archetype": "pure_nature_autumn_gorge",
+      "seasons": [
+        "autumn"
+      ],
+      "supports_timelapse": false,
+      "mood_tags": [
+        "autumn",
+        "maple",
+        "ginkgo",
+        "stream",
+        "komorebi",
+        "nostalgic"
+      ],
+      "luma_band": "mid",
+      "anchors": [
+        "moss_river_slate",
+        "maple_ginkgo_vortex",
+        "autumn_stream",
+        "komorebi_light"
+      ],
+      "topology": "arena_360",
+      "deck_radius_m": 4.6,
+      "recommended_aspects": [
+        "21:9",
+        "16:9",
+        "9:16"
+      ],
+      "themes": [
+        "komorebi_gold",
+        "crimson_dusk_gorge",
+        "autumn_moon_mist"
+      ],
+      "default_theme": "komorebi_gold",
+      "entry_mjs": "stage.mjs",
+      "source": "vmd_studio_repo/data/stages/js_stages/autumn_maple_ginkgo_stream.mjs",
+      "bundle_path": "bundles/autumn_maple_ginkgo_stream"
+    },
+    {
+      "schema_version": "vmd_scene_card.v1",
+      "stage_id": "four_seasons_anchored_valley",
+      "title": "同址四季山溪谷 · 像素锁远山与 S 形浅溪延时蜕变 (ANCHORED FOUR SEASONS)",
+      "archetype": "anchored_four_seasons_valley",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "supports_timelapse": true,
+      "mood_tags": [
+        "poetic",
+        "serene",
+        "epic",
+        "nostalgic",
+        "timelapse",
+        "four_seasons"
+      ],
+      "luma_band": "mid",
+      "anchors": [
+        "lone_tree",
+        "twin_peaks",
+        "winding_brook",
+        "moss_slate"
+      ],
+      "topology": "arena_360",
+      "deck_radius_m": 4.4,
+      "recommended_aspects": [
+        "21:9",
+        "16:9"
+      ],
+      "themes": [
+        "timelapse",
+        "spring_dawn",
+        "summer_noon",
+        "autumn_dusk",
+        "winter_moon"
+      ],
+      "default_theme": "timelapse",
+      "entry_mjs": "stage.mjs",
+      "source": "vmd_studio_repo/data/stages/js_stages/four_seasons_anchored_valley.mjs",
+      "bundle_path": "bundles/four_seasons_anchored_valley"
+    },
+    {
+      "schema_version": "vmd_scene_card.v1",
+      "stage_id": "spring_blossom_meadow_sea",
+      "title": "春花落英谷 · 漫山真3D繁花海与三维涡旋花雨 (SPRING · BLOSSOM SEA)",
+      "archetype": "pure_nature_blossom_meadow",
+      "seasons": [
+        "spring"
+      ],
+      "supports_timelapse": false,
+      "mood_tags": [
+        "spring",
+        "wildflowers",
+        "meadow",
+        "romantic",
+        "vibrant",
+        "dreamy"
+      ],
+      "luma_band": "bright",
+      "anchors": [
+        "blossom_sea",
+        "curved_turf",
+        "vortex_petals",
+        "valley_stream"
+      ],
+      "topology": "arena_360",
+      "deck_radius_m": 4.6,
+      "recommended_aspects": [
+        "21:9",
+        "16:9",
+        "9:16"
+      ],
+      "themes": [
+        "ivory_sakura",
+        "apricot_glow",
+        "moonlit_blossom"
+      ],
+      "default_theme": "ivory_sakura",
+      "entry_mjs": "stage.mjs",
+      "source": "vmd_studio_repo/data/stages/js_stages/spring_blossom_meadow_sea.mjs",
+      "bundle_path": "bundles/spring_blossom_meadow_sea"
+    },
+    {
+      "schema_version": "vmd_scene_card.v1",
+      "stage_id": "spring_sakura_blizzard_grove",
+      "title": "樱吹雪 · 落樱镜水林 (SAKURA BLIZZARD · 5 CM/S)",
+      "archetype": "pure_nature_sakura_blizzard",
+      "seasons": [
+        "spring"
+      ],
+      "supports_timelapse": false,
+      "mood_tags": [
+        "spring",
+        "sakura",
+        "petals",
+        "wet_slate",
+        "poetic",
+        "melancholic"
+      ],
+      "luma_band": "mid",
+      "anchors": [
+        "wet_kyoto_slate",
+        "sakura_blizzard",
+        "petal_raft_moat",
+        "distant_grove"
+      ],
+      "topology": "arena_360",
+      "deck_radius_m": 4.6,
+      "recommended_aspects": [
+        "21:9",
+        "16:9",
+        "9:16"
+      ],
+      "themes": [
+        "shinkai_twilight",
+        "morning_mist_sakura",
+        "yozakura_lantern"
+      ],
+      "default_theme": "shinkai_twilight",
+      "entry_mjs": "stage.mjs",
+      "source": "vmd_studio_repo/data/stages/js_stages/spring_sakura_blizzard_grove.mjs",
+      "bundle_path": "bundles/spring_sakura_blizzard_grove"
+    },
+    {
+      "schema_version": "vmd_scene_card.v1",
+      "stage_id": "spring_willow_wind_marsh",
+      "title": "春风青苇泽 · 柳浪芦苇水泽与流云穿谷阵风 (SPRING · WIND MARSH)",
+      "archetype": "pure_nature_wind_marsh",
+      "seasons": [
+        "spring"
+      ],
+      "supports_timelapse": false,
+      "mood_tags": [
+        "spring",
+        "wind",
+        "reeds",
+        "fresh",
+        "breezy",
+        "serene"
+      ],
+      "luma_band": "mid-bright",
+      "anchors": [
+        "willow_marsh",
+        "wind_reeds",
+        "shallow_shoal",
+        "floating_catkins"
+      ],
+      "topology": "arena_360",
+      "deck_radius_m": 4.6,
+      "recommended_aspects": [
+        "21:9",
+        "16:9",
+        "9:16"
+      ],
+      "themes": [
+        "celadon_gale",
+        "golden_valley",
+        "misty_dawn"
+      ],
+      "default_theme": "celadon_gale",
+      "entry_mjs": "stage.mjs",
+      "source": "vmd_studio_repo/data/stages/js_stages/spring_willow_wind_marsh.mjs",
+      "bundle_path": "bundles/spring_willow_wind_marsh"
+    },
+    {
+      "schema_version": "vmd_scene_card.v1",
+      "stage_id": "summer_cumulus_tidal_mirror",
+      "title": "盛夏 · 入道云碧海镜滩 (SUMMER · CUMULUS TIDAL MIRROR)",
+      "archetype": "pure_nature_tidal_mirror",
+      "seasons": [
+        "summer"
+      ],
+      "supports_timelapse": false,
+      "mood_tags": [
+        "summer",
+        "sea",
+        "cumulus",
+        "mirror",
+        "radiant",
+        "expansive"
+      ],
+      "luma_band": "bright",
+      "anchors": [
+        "cumulus_clouds",
+        "tidal_shoal_mirror",
+        "water_caustics",
+        "coral_sandbar"
+      ],
+      "topology": "open_horizon",
+      "deck_radius_m": 4.6,
+      "recommended_aspects": [
+        "21:9",
+        "16:9",
+        "9:16"
+      ],
+      "themes": [
+        "nyuudougumo_noon",
+        "coral_summer_dusk",
+        "starry_firefly_tide"
+      ],
+      "default_theme": "nyuudougumo_noon",
+      "entry_mjs": "stage.mjs",
+      "source": "vmd_studio_repo/data/stages/js_stages/summer_cumulus_tidal_mirror.mjs",
+      "bundle_path": "bundles/summer_cumulus_tidal_mirror"
+    },
+    {
+      "schema_version": "vmd_scene_card.v1",
+      "stage_id": "winter_moonlit_ice_lake",
+      "title": "寒江孤月玄冰湖 · 极夜玄冰镜湖与碎银月道 (WINTER · MOONLIT ICE LAKE)",
+      "archetype": "pure_nature_moonlit_ice_lake",
+      "seasons": [
+        "winter"
+      ],
+      "supports_timelapse": false,
+      "mood_tags": [
+        "winter",
+        "moon",
+        "ice_lake",
+        "night",
+        "solitude",
+        "ethereal"
+      ],
+      "luma_band": "dark",
+      "anchors": [
+        "obsidian_ice_mirror",
+        "parallax_ice_cracks",
+        "silver_moon_path",
+        "diamond_ice_dust"
+      ],
+      "topology": "open_horizon",
+      "deck_radius_m": 4.6,
+      "recommended_aspects": [
+        "21:9",
+        "16:9",
+        "9:16"
+      ],
+      "themes": [
+        "obsidian_silver_moon",
+        "celestial_star_ice",
+        "pale_frost_moonset"
+      ],
+      "default_theme": "obsidian_silver_moon",
+      "entry_mjs": "stage.mjs",
+      "source": "vmd_studio_repo/data/stages/js_stages/winter_moonlit_ice_lake.mjs",
+      "bundle_path": "bundles/winter_moonlit_ice_lake"
+    },
+    {
+      "schema_version": "vmd_scene_card.v1",
+      "stage_id": "winter_rime_snow_gorge",
+      "title": "凛冬雾凇雪峡 · 千树雾凇与变速鹅毛大雪 (WINTER · RIME SNOW GORGE)",
+      "archetype": "pure_nature_rime_gorge",
+      "seasons": [
+        "winter"
+      ],
+      "supports_timelapse": false,
+      "mood_tags": [
+        "winter",
+        "snow",
+        "gorge",
+        "rime",
+        "crisp",
+        "tranquil"
+      ],
+      "luma_band": "bright",
+      "anchors": [
+        "rime_pine_gorge",
+        "velvet_snow_deck",
+        "pendulum_snowfall",
+        "frost_crystals"
+      ],
+      "topology": "arena_360",
+      "deck_radius_m": 4.6,
+      "recommended_aspects": [
+        "21:9",
+        "16:9",
+        "9:16"
+      ],
+      "themes": [
+        "silver_rime_mist",
+        "twilight_heavy_snow",
+        "amber_first_clear"
+      ],
+      "default_theme": "silver_rime_mist",
+      "entry_mjs": "stage.mjs",
+      "source": "vmd_studio_repo/data/stages/js_stages/winter_rime_snow_gorge.mjs",
+      "bundle_path": "bundles/winter_rime_snow_gorge"
+    }
+  ]
+}

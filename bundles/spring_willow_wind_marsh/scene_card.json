@@ -1,0 +1,40 @@
+{
+  "schema_version": "vmd_scene_card.v1",
+  "stage_id": "spring_willow_wind_marsh",
+  "title": "春风青苇泽 · 柳浪芦苇水泽与流云穿谷阵风 (SPRING · WIND MARSH)",
+  "archetype": "pure_nature_wind_marsh",
+  "seasons": [
+    "spring"
+  ],
+  "supports_timelapse": false,
+  "mood_tags": [
+    "spring",
+    "wind",
+    "reeds",
+    "fresh",
+    "breezy",
+    "serene"
+  ],
+  "luma_band": "mid-bright",
+  "anchors": [
+    "willow_marsh",
+    "wind_reeds",
+    "shallow_shoal",
+    "floating_catkins"
+  ],
+  "topology": "arena_360",
+  "deck_radius_m": 4.6,
+  "recommended_aspects": [
+    "21:9",
+    "16:9",
+    "9:16"
+  ],
+  "themes": [
+    "celadon_gale",
+    "golden_valley",
+    "misty_dawn"
+  ],
+  "default_theme": "celadon_gale",
+  "entry_mjs": "stage.mjs",
+  "source": "vmd_studio_repo/data/stages/js_stages/spring_willow_wind_marsh.mjs"
+}

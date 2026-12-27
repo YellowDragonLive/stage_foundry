@@ -1,0 +1,40 @@
+{
+  "schema_version": "vmd_scene_card.v1",
+  "stage_id": "summer_cumulus_tidal_mirror",
+  "title": "盛夏 · 入道云碧海镜滩 (SUMMER · CUMULUS TIDAL MIRROR)",
+  "archetype": "pure_nature_tidal_mirror",
+  "seasons": [
+    "summer"
+  ],
+  "supports_timelapse": false,
+  "mood_tags": [
+    "summer",
+    "sea",
+    "cumulus",
+    "mirror",
+    "radiant",
+    "expansive"
+  ],
+  "luma_band": "bright",
+  "anchors": [
+    "cumulus_clouds",
+    "tidal_shoal_mirror",
+    "water_caustics",
+    "coral_sandbar"
+  ],
+  "topology": "open_horizon",
+  "deck_radius_m": 4.6,
+  "recommended_aspects": [
+    "21:9",
+    "16:9",
+    "9:16"
+  ],
+  "themes": [
+    "nyuudougumo_noon",
+    "coral_summer_dusk",
+    "starry_firefly_tide"
+  ],
+  "default_theme": "nyuudougumo_noon",
+  "entry_mjs": "stage.mjs",
+  "source": "vmd_studio_repo/data/stages/js_stages/summer_cumulus_tidal_mirror.mjs"
+}

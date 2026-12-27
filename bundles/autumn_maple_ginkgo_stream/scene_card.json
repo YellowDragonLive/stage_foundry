@@ -1,0 +1,40 @@
+{
+  "schema_version": "vmd_scene_card.v1",
+  "stage_id": "autumn_maple_ginkgo_stream",
+  "title": "金秋 · 红枫银杏流霞涧 (AUTUMN · KOMOREBI MAPLE & GINKGO)",
+  "archetype": "pure_nature_autumn_gorge",
+  "seasons": [
+    "autumn"
+  ],
+  "supports_timelapse": false,
+  "mood_tags": [
+    "autumn",
+    "maple",
+    "ginkgo",
+    "stream",
+    "komorebi",
+    "nostalgic"
+  ],
+  "luma_band": "mid",
+  "anchors": [
+    "moss_river_slate",
+    "maple_ginkgo_vortex",
+    "autumn_stream",
+    "komorebi_light"
+  ],
+  "topology": "arena_360",
+  "deck_radius_m": 4.6,
+  "recommended_aspects": [
+    "21:9",
+    "16:9",
+    "9:16"
+  ],
+  "themes": [
+    "komorebi_gold",
+    "crimson_dusk_gorge",
+    "autumn_moon_mist"
+  ],
+  "default_theme": "komorebi_gold",
+  "entry_mjs": "stage.mjs",
+  "source": "vmd_studio_repo/data/stages/js_stages/autumn_maple_ginkgo_stream.mjs"
+}
