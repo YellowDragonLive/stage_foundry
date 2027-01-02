@@ -15,7 +15,7 @@
   - `preview_server.py`：零构建本地 3D 试景台，支持 `.mjs` 与 `.glb` 舞台、**顶部 `modes` 实时按钮切换与坐/跪/高脚/1.65m 站姿自适应线框小人**。
   - `pano_tools.py` & `anchored_pano.py` & `_pano_io.py`：4800×640 四段柔焦与非克隆同址四季无缝 360° 环景构建器。
   - `cli.py`：统一命令行入口（`archetypes` / `init` / `build-card` / `save-archetype` / `index` / `list` / `build-pano` / `build-anchored` / `lint` / `preview`）。
-- `bundles/<stage_id>/`：自包含舞台包（含 10 套全景自然/演播舞台包与 `eastern_bamboo_teahouse` 1.0m 真米制 0.470m 明式圈椅软配置标杆包）。
+- `bundles/<stage_id>/`：自包含舞台包（含 10 套全景自然/演播舞台包，以及 `eastern_bamboo_teahouse`、`cathedral_bell_plaza` 与三风格室内大教堂 `gothic_cathedral_sanctuary` 1.0m 真米制软配置标杆包）。
 
 ## 快速开始（100% 独立运行，无需主仓环境）
 

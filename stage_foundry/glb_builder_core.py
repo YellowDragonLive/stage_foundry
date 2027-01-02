@@ -58,6 +58,8 @@ class GlbSceneBuilder:
         roughness: float = 0.6,
         metallic: float = 0.06,
         emissive_rgb: tuple[float, float, float] | None = None,
+        alpha_mode: str | None = None,
+        double_sided: bool = False,
     ) -> int:
         if name in self._mat_index:
             return self._mat_index[name]
@@ -71,6 +73,10 @@ class GlbSceneBuilder:
         }
         if emissive_rgb is not None:
             mat["emissiveFactor"] = [round(float(c), 5) for c in emissive_rgb]
+        if alpha_mode in ("OPAQUE", "MASK", "BLEND"):
+            mat["alphaMode"] = alpha_mode
+        if double_sided:
+            mat["doubleSided"] = True
         idx = len(self.materials)
         self.materials.append(mat)
         self._mat_index[name] = idx

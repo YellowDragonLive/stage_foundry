@@ -1,0 +1,201 @@
+{
+  "schema_version": "vmd_stage_archetype.v1",
+  "archetype_id": "gothic_cathedral_nave",
+  "extends": "_base_enclosed",
+  "title": "室内哥特大教堂中殿圣坛原型 (Gothic Cathedral Nave & Sanctuary)",
+  "unit_scale_m": 1.0,
+  "topology": "enclosed_room",
+  "deck_radius_m": 3.4,
+  "luma_band": "mid",
+  "seasons": ["any"],
+  "mood_tags": ["cathedral", "church", "sanctuary", "gothic", "indoor", "wedding", "epic", "ceremonial"],
+  "anchors": ["ribbed_vault_nave", "rose_stained_window", "sanctuary_altar", "pipe_organ", "oak_pews"],
+  "recommended_aspects": ["16:9", "21:9", "9:16"],
+  "spatial_envelope": {
+    "enclosure": "enclosed",
+    "nav_bounds_m": [[-4.2, 0.0, -5.8], [4.2, 9.6, 6.2]],
+    "camera_envelope": {
+      "center_yaw_deg": 0.0,
+      "yaw_bounds_deg": [-68.0, 68.0],
+      "min_dist_m": 1.25,
+      "max_dist_m": 9.8
+    }
+  },
+  "floor_zone": {
+    "shape": "disc",
+    "center_xz_m": [0.0, 0.0],
+    "radius_m": 3.4,
+    "elevation_m": 0.0
+  },
+  "atmosphere": {
+    "lighting_profile": "twilight_amber",
+    "background_hex": "#0d1322",
+    "fog_color_hex": "#12192b",
+    "fog_density": 0.0032
+  },
+  "props": [
+    {
+      "node_name": "PROP_oak_pew_front_L",
+      "role": "primary_seat",
+      "pivot_m": [-2.05, 0.0, -0.15],
+      "mount": {
+        "mount_id": "MOUNT_pew_front_L",
+        "kind": "chair",
+        "ergo_profile": "standard_chair",
+        "seat_pos_m": [-2.0325, 0.46, -0.114],
+        "seat_height_m": 0.46,
+        "forward_vec": [0.4384, 0.0, 0.8988]
+      }
+    },
+    {
+      "node_name": "PROP_oak_pew_front_R",
+      "role": "secondary_seat",
+      "pivot_m": [2.05, 0.0, -0.15],
+      "mount": {
+        "mount_id": "MOUNT_pew_front_R",
+        "kind": "chair",
+        "ergo_profile": "standard_chair",
+        "seat_pos_m": [2.0325, 0.46, -0.114],
+        "seat_height_m": 0.46,
+        "forward_vec": [-0.4384, 0.0, 0.8988]
+      }
+    },
+    {
+      "node_name": "PROP_oak_pew_back_L",
+      "role": "nave_pew",
+      "pivot_m": [-2.55, 0.0, -1.65]
+    },
+    {
+      "node_name": "PROP_oak_pew_back_R",
+      "role": "nave_pew",
+      "pivot_m": [2.55, 0.0, -1.65]
+    },
+    {
+      "node_name": "PROP_pulpit_lectern_01",
+      "role": "pulpit",
+      "pivot_m": [-1.9, 0.36, -4.55]
+    },
+    {
+      "node_name": "PROP_candelabra_L",
+      "role": "accent_light",
+      "pivot_m": [-3.1, 0.36, -4.25]
+    },
+    {
+      "node_name": "PROP_candelabra_R",
+      "role": "accent_light",
+      "pivot_m": [2.65, 0.36, -4.25]
+    },
+    {
+      "node_name": "PROP_votive_rack_R",
+      "role": "accent_light",
+      "pivot_m": [3.35, 0.0, 0.85]
+    },
+    {
+      "node_name": "PROP_wedding_arch_01",
+      "role": "ceremonial_arch",
+      "pivot_m": [0.0, 0.36, -4.25]
+    },
+    {
+      "node_name": "PROP_floral_stand_L",
+      "role": "wedding_decor",
+      "pivot_m": [-2.85, 0.0, 1.15]
+    },
+    {
+      "node_name": "PROP_floral_stand_R",
+      "role": "wedding_decor",
+      "pivot_m": [2.85, 0.0, 1.15]
+    },
+    {
+      "node_name": "PROP_abyssal_brazier_L",
+      "role": "epic_brazier",
+      "pivot_m": [-2.7, 0.0, -1.95]
+    },
+    {
+      "node_name": "PROP_abyssal_brazier_R",
+      "role": "epic_brazier",
+      "pivot_m": [2.7, 0.0, -1.95]
+    }
+  ],
+  "screens": [],
+  "default_mode": "sacred_sanctuary",
+  "modes": {
+    "sacred_sanctuary": {
+      "label": "庄严圣殿·礼拜对谈",
+      "theme": "sacred_vesper_gold",
+      "hide_props": [
+        "PROP_wedding_arch_01",
+        "PROP_floral_stand_L",
+        "PROP_floral_stand_R",
+        "PROP_abyssal_brazier_L",
+        "PROP_abyssal_brazier_R"
+      ],
+      "prop_transforms": {}
+    },
+    "sanctuary_dance": {
+      "label": "庄严圣殿·净台独舞",
+      "theme": "sacred_vesper_gold",
+      "hide_props": [
+        "PROP_oak_pew_front_L",
+        "PROP_oak_pew_front_R",
+        "PROP_pulpit_lectern_01",
+        "PROP_wedding_arch_01",
+        "PROP_floral_stand_L",
+        "PROP_floral_stand_R",
+        "PROP_abyssal_brazier_L",
+        "PROP_abyssal_brazier_R"
+      ],
+      "prop_transforms": {}
+    },
+    "pulpit_sermon": {
+      "label": "圣坛讲演·布道主讲",
+      "theme": "sacred_vesper_gold",
+      "hide_props": [
+        "PROP_oak_pew_front_L",
+        "PROP_oak_pew_front_R",
+        "PROP_wedding_arch_01",
+        "PROP_floral_stand_L",
+        "PROP_floral_stand_R",
+        "PROP_abyssal_brazier_L",
+        "PROP_abyssal_brazier_R"
+      ],
+      "prop_transforms": {
+        "PROP_pulpit_lectern_01": {
+          "offset_m": [1.15, -0.36, 3.6],
+          "rot_y_deg": -6.0,
+          "scale": 1.0
+        }
+      }
+    },
+    "wedding_ceremony": {
+      "label": "婚礼庆典·花拱圣堂",
+      "theme": "nuptial_ivory_bloom",
+      "hide_props": [
+        "PROP_pulpit_lectern_01",
+        "PROP_votive_rack_R",
+        "PROP_abyssal_brazier_L",
+        "PROP_abyssal_brazier_R"
+      ],
+      "prop_transforms": {}
+    },
+    "abyssal_gothic_arena": {
+      "label": "暗黑史诗·深渊圣堂",
+      "theme": "abyssal_blood_eclipse",
+      "hide_props": [
+        "PROP_oak_pew_front_L",
+        "PROP_oak_pew_front_R",
+        "PROP_oak_pew_back_L",
+        "PROP_oak_pew_back_R",
+        "PROP_pulpit_lectern_01",
+        "PROP_wedding_arch_01",
+        "PROP_floral_stand_L",
+        "PROP_floral_stand_R"
+      ],
+      "prop_transforms": {}
+    },
+    "default": {
+      "label": "全要素巡检",
+      "hide_props": [],
+      "prop_transforms": {}
+    }
+  }
+}

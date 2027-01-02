@@ -221,6 +221,11 @@ def _merge_archetype_layer(base: dict[str, Any], child: dict[str, Any]) -> dict[
             out["modes"] = merged_modes
         elif k in ("spatial_envelope", "floor_zone", "atmosphere") and isinstance(v, dict) and isinstance(out.get(k), dict):
             out[k] = _deep_merge_dict(out[k], v)
+            if k == "floor_zone":
+                if out[k].get("shape") == "disc":
+                    out[k].pop("size_xz_m", None)
+                elif out[k].get("shape") == "rect":
+                    out[k].pop("radius_m", None)
         else:
             out[k] = copy.deepcopy(v)
     return out

@@ -173,11 +173,10 @@ def test_all_repo_modules_respect_16kb_budget_inverted_pyramid_and_zero_drive_pa
         if p.is_file() and not (skip_dirs & set(p.parts)) and p.suffix.lower() not in binary_exts:
             assert not drive_re.search(p.read_text(encoding="utf-8")), f"{p.relative_to(REPO_ROOT)} 残留本地盘符路径"
 
-    for check_dir in (REPO_ROOT / "stage_foundry", REPO_ROOT / "tests"):
-        for mod_file in sorted(check_dir.iterdir()):
-            if mod_file.is_file() and mod_file.suffix in {".py", ".mjs"}:
-                assert mod_file.stat().st_size < 16384, f"{mod_file.name} 超出 16KB 预算"
-                assert len(mod_file.read_text(encoding="utf-8").splitlines()) <= 400, f"{mod_file.name} 超出 400 行预算"
+    for mod_file in [*sorted((REPO_ROOT / "stage_foundry").iterdir()), *sorted((REPO_ROOT / "tests").iterdir()), *sorted((REPO_ROOT / "bundles").glob("*/*.py"))]:
+        if mod_file.is_file() and mod_file.suffix in {".py", ".mjs"}:
+            assert mod_file.stat().st_size < 16384, f"{mod_file.name} 超出 16KB 预算"
+            assert len(mod_file.read_text(encoding="utf-8").splitlines()) <= 400, f"{mod_file.name} 超出 400 行预算"
 
     for bundle_dir in sorted((REPO_ROOT / "bundles").iterdir()):
         if bundle_dir.is_dir():
