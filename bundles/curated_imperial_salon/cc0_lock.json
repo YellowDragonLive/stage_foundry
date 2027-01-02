@@ -1,0 +1,347 @@
+{
+  "schema_version": "stage_foundry_cc0_lock.v1",
+  "stage_id": "curated_imperial_salon",
+  "scene_track": "curated_static",
+  "glb_sha256": "c1e18c6a8172c85ef1eca366df1d86da840ab851f1737016010fd4da83397f7b",
+  "glb_triangles": 83845,
+  "spec": {
+    "title": "CC0 藏品古典大理石沙龙厅 (CURATED IMPERIAL MARBLE SALON · CC0)",
+    "archetype": "curated_static_salon",
+    "topology": "enclosed_room",
+    "deck_radius_m": 3.2,
+    "luma_band": "mid-bright",
+    "res": "1k",
+    "seasons": [
+      "any"
+    ],
+    "mood_tags": [
+      "curated",
+      "cc0",
+      "marble",
+      "salon",
+      "chandelier",
+      "classical",
+      "realistic",
+      "藏品",
+      "大理石沙龙"
+    ],
+    "anchors": [
+      "cc0_ballroom_hdri",
+      "cc0_marble_floor",
+      "cc0_chandelier_03",
+      "cc0_marble_bust",
+      "cc0_armchairs"
+    ],
+    "ibl_hdri": "ballroom",
+    "room_shell": {
+      "width_m": 9.2,
+      "height_m": 5.4,
+      "depth_m": 9.2,
+      "tile_m": 2.4,
+      "open_backdrop": true,
+      "floor_pbr": "marble_01"
+    },
+    "props": [
+      {
+        "node_name": "PROP_chandelier_main",
+        "role": "chandelier",
+        "asset_id": "Chandelier_03",
+        "pivot_m": [
+          0.0,
+          2.35,
+          -1.25
+        ],
+        "target_height_m": 1.35,
+        "rot_y_deg": 0.0
+      },
+      {
+        "node_name": "PROP_armchair_L",
+        "role": "primary_seat",
+        "asset_id": "ArmChair_01",
+        "pivot_m": [
+          -1.85,
+          0.0,
+          -0.85
+        ],
+        "target_height_m": 0.96,
+        "rot_y_deg": 24.0,
+        "mount": {
+          "mount_id": "MOUNT_armchair_L",
+          "kind": "chair",
+          "ergo_profile": "standard_chair",
+          "local_seat_m": [
+            0.0,
+            0.46,
+            0.06
+          ]
+        }
+      },
+      {
+        "node_name": "PROP_armchair_R",
+        "role": "secondary_seat",
+        "asset_id": "ArmChair_01",
+        "pivot_m": [
+          1.85,
+          0.0,
+          -0.85
+        ],
+        "target_height_m": 0.96,
+        "rot_y_deg": -24.0,
+        "mount": {
+          "mount_id": "MOUNT_armchair_R",
+          "kind": "chair",
+          "ergo_profile": "standard_chair",
+          "local_seat_m": [
+            0.0,
+            0.46,
+            0.06
+          ]
+        }
+      },
+      {
+        "node_name": "PROP_pedestal_table_L",
+        "role": "marble_pedestal",
+        "asset_id": "side_table_tall_01",
+        "pivot_m": [
+          -2.85,
+          0.0,
+          -2.55
+        ],
+        "target_height_m": 0.92,
+        "rot_y_deg": 12.0
+      },
+      {
+        "node_name": "PROP_pedestal_table_R",
+        "role": "marble_pedestal",
+        "asset_id": "side_table_tall_01",
+        "pivot_m": [
+          2.85,
+          0.0,
+          -2.55
+        ],
+        "target_height_m": 0.92,
+        "rot_y_deg": -12.0
+      },
+      {
+        "node_name": "PROP_marble_bust_L",
+        "role": "sculpture",
+        "asset_id": "marble_bust_01",
+        "pivot_m": [
+          -2.85,
+          0.92,
+          -2.55
+        ],
+        "target_height_m": 0.62,
+        "rot_y_deg": 20.0
+      },
+      {
+        "node_name": "PROP_brass_vase_R",
+        "role": "ornament",
+        "asset_id": "brass_vase_03",
+        "pivot_m": [
+          2.85,
+          0.92,
+          -2.55
+        ],
+        "target_height_m": 0.56,
+        "rot_y_deg": 0.0
+      },
+      {
+        "node_name": "PROP_center_console_back",
+        "role": "accent_table",
+        "asset_id": "CoffeeTable_01",
+        "pivot_m": [
+          0.0,
+          0.0,
+          -3.15
+        ],
+        "target_height_m": 0.62,
+        "rot_y_deg": 0.0
+      }
+    ],
+    "default_mode": "canonical_salon",
+    "modes": {
+      "canonical_salon": {
+        "label": "原貌藏品·双人对谈",
+        "theme": "canonical",
+        "hide_props": [],
+        "prop_transforms": {}
+      },
+      "dance_clear": {
+        "label": "原貌藏品·净台独舞",
+        "theme": "canonical",
+        "hide_props": [
+          "PROP_armchair_L",
+          "PROP_armchair_R"
+        ],
+        "prop_transforms": {}
+      },
+      "evening_salon": {
+        "label": "柔光夜韵·原貌微调",
+        "theme": "evening_dim",
+        "hide_props": [],
+        "prop_transforms": {}
+      },
+      "default": {
+        "label": "全要素巡检",
+        "hide_props": [],
+        "prop_transforms": {}
+      }
+    }
+  },
+  "locked_assets": {
+    "ibl": {
+      "provider": "polyhaven",
+      "asset_id": "ballroom",
+      "res": "1k",
+      "license": "CC0-1.0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/ballroom_1k.hdr",
+      "hdr_sha256": "ed82cd88ab800ec1b90af07a53f27787b00114678c4ec048fcc5267d407f105c",
+      "env_png_sha256": "d3e397e81acc7cfc5ec1a2643ab61ea7cbf1afc94044fd67a08eeb49e93ed1c0"
+    },
+    "surfaces": {
+      "floor": {
+        "asset_id": "marble_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "albedo": "b10dabea976d68baa976a0d4e8dac58789df8d26a1b50697f320106f1b00a229",
+          "normal": "77c2a9b549a6a408659f8197be91945aeb0abc33e697f1dd2ce24ee8dc7c2bc0",
+          "orm": "84b1516c27b4393230e77e0aa525186b4a8a415169661a4385f02dcb10c14104"
+        }
+      }
+    },
+    "props": [
+      {
+        "node_name": "PROP_chandelier_main",
+        "asset_id": "Chandelier_03",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "Chandelier_03_1k.gltf": "ab3c57ada6a22e472778b4c7f7e7d5e9b3b10fe91d4566de95e89497f282e00f",
+          "textures/Chandelier_03_diff_1k.jpg": "fbedb3f4c3273fccf3a697d0a002e2d60677cb76a33e5a19797bc7ca69b6bb1e",
+          "Chandelier_03.bin": "b7085e20c530331e71a6934604f77ba90acef175e78b75a28ded775a28d1a26e",
+          "textures/Chandelier_03_nor_gl_1k.jpg": "35bf7ca66786a9368064801853191e9d4cf24bcdfb07f84647f86bb498a9d5ec",
+          "textures/Chandelier_03_arm_1k.jpg": "9db2d632be31dbf86b17d4722f495f6e44231a94c0540c015d07539056476f9e",
+          "textures/Chandelier_03_opacity_1k.jpg": "708ec4bb612ef2086f93c203b40d05e9e40c441178d000d02a52ffdf524ccbc9"
+        },
+        "scale_applied": 1.297271,
+        "triangles": 29301
+      },
+      {
+        "node_name": "PROP_armchair_L",
+        "asset_id": "ArmChair_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "ArmChair_01_1k.gltf": "91e39d5b35f36c8074b7b6432f6fd77f5f1a257c4d6af3924c0b263eb674286b",
+          "textures/Armchair_01_diff_1k.jpg": "db30fc9ab61ac50c91ab7573583d2855a2910df1ecade02b89e3e8ab8d4e4c2d",
+          "ArmChair_01.bin": "42a4206ea8bb3f7c3c1500ca3e408e084e8687cd3cc9cbf095b3344e215e0db6",
+          "textures/Armchair_01_nor_gl_1k.jpg": "f5e4a43a12e79537e53e27c2bd4c5296b3e191cd6b301afce9fafd9d38238dde",
+          "textures/Armchair_01_arm_1k.jpg": "d272c68e8180f2a381314ac0cef5a9165d15d951a0558cb40a17af71cf6a51c6"
+        },
+        "scale_applied": 0.901334,
+        "triangles": 5626
+      },
+      {
+        "node_name": "PROP_armchair_R",
+        "asset_id": "ArmChair_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "ArmChair_01_1k.gltf": "91e39d5b35f36c8074b7b6432f6fd77f5f1a257c4d6af3924c0b263eb674286b",
+          "textures/Armchair_01_diff_1k.jpg": "db30fc9ab61ac50c91ab7573583d2855a2910df1ecade02b89e3e8ab8d4e4c2d",
+          "ArmChair_01.bin": "42a4206ea8bb3f7c3c1500ca3e408e084e8687cd3cc9cbf095b3344e215e0db6",
+          "textures/Armchair_01_nor_gl_1k.jpg": "f5e4a43a12e79537e53e27c2bd4c5296b3e191cd6b301afce9fafd9d38238dde",
+          "textures/Armchair_01_arm_1k.jpg": "d272c68e8180f2a381314ac0cef5a9165d15d951a0558cb40a17af71cf6a51c6"
+        },
+        "scale_applied": 0.901334,
+        "triangles": 5626
+      },
+      {
+        "node_name": "PROP_pedestal_table_L",
+        "asset_id": "side_table_tall_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "side_table_tall_01_1k.gltf": "27afd6422e5108dd4356b4d780b48164e7809c33c9d6fb134a6953d779b8ebf4",
+          "textures/side_table_tall_01_nor_gl_1k.jpg": "3f6e2ef7c974cfb215ba025834d9a377020a583595120c8f5ad0f3f94e21b494",
+          "textures/side_table_tall_01_diff_1k.jpg": "608703b1b5d183ab0d6cd7f4b68a857397f12296b3e8a428950a35cda3207c44",
+          "textures/side_table_tall_01_arm_1k.jpg": "5bbe29bb1bb2bb66c3ab3dcddc78338f4eea85cfb7a7c8816b5345246b096e6c",
+          "side_table_tall_01.bin": "38e09f46bb073b033aad56657f2ba2d8ae783513eb779d5a0bcbc7988991dd18"
+        },
+        "scale_applied": 1.208695,
+        "triangles": 6408
+      },
+      {
+        "node_name": "PROP_pedestal_table_R",
+        "asset_id": "side_table_tall_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "side_table_tall_01_1k.gltf": "27afd6422e5108dd4356b4d780b48164e7809c33c9d6fb134a6953d779b8ebf4",
+          "textures/side_table_tall_01_nor_gl_1k.jpg": "3f6e2ef7c974cfb215ba025834d9a377020a583595120c8f5ad0f3f94e21b494",
+          "textures/side_table_tall_01_diff_1k.jpg": "608703b1b5d183ab0d6cd7f4b68a857397f12296b3e8a428950a35cda3207c44",
+          "textures/side_table_tall_01_arm_1k.jpg": "5bbe29bb1bb2bb66c3ab3dcddc78338f4eea85cfb7a7c8816b5345246b096e6c",
+          "side_table_tall_01.bin": "38e09f46bb073b033aad56657f2ba2d8ae783513eb779d5a0bcbc7988991dd18"
+        },
+        "scale_applied": 1.208695,
+        "triangles": 6408
+      },
+      {
+        "node_name": "PROP_marble_bust_L",
+        "asset_id": "marble_bust_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "marble_bust_01_1k.gltf": "b6f192fc01be4349470b66f6f6948bd37620267bdbc86f4568e4d078f97ff09b",
+          "marble_bust_01.bin": "0bb757c1bd00bfe42005c84e7f76df98ce04a532e595a2ddda8a0335cd959e33",
+          "textures/marble_bust_01_nor_gl_1k.jpg": "3d355904cd54c2de90d5d4310b80d43816fa2dd509f0a3445d654eab8e237c5f",
+          "textures/marble_bust_01_diff_1k.jpg": "cbb7dccdc62d7eaa240eef7b4956969bf6e73c7338b64f1378629838ea22383c",
+          "textures/marble_bust_01_rough_1k.jpg": "1c4502352dc936dd1f1c1a81b418706df1ce0445949874215015325f9b8921fb"
+        },
+        "scale_applied": 1.204016,
+        "triangles": 17456
+      },
+      {
+        "node_name": "PROP_brass_vase_R",
+        "asset_id": "brass_vase_03",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "brass_vase_03_1k.gltf": "b65379454ee1c8a608e757b513dc72013cfc5b4156deaf33a46e4f58338b5e8c",
+          "textures/brass_vase_03_nor_gl_1k.jpg": "a1d46771607c6cfd4a33326d1f4365baf695e3ee29c56e8013dd3e41769a1d19",
+          "textures/brass_vase_03_diff_1k.jpg": "88d6e93a1bc7db023aa4321c3315de3625261bb903d84dc3da60a2147a87a58a",
+          "brass_vase_03.bin": "55332659811893d1903cbff6aebee7ea4b2824d330171bd9cb20f80f305c4aeb",
+          "textures/brass_vase_03_arm_1k.jpg": "06780d103fe90af5bcd2b12b9ae5c1f8c744a29b8f584eed24fb67cf092678b1"
+        },
+        "scale_applied": 2.794843,
+        "triangles": 2616
+      },
+      {
+        "node_name": "PROP_center_console_back",
+        "asset_id": "CoffeeTable_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "CoffeeTable_01_1k.gltf": "c0b7ce378fc13886c220236941b4d258389d252e337297dc89505b80e43617fb",
+          "textures/CoffeeTable_01_nor_gl_1k.jpg": "0aa55f510be698c7c0e2c0c2deff2a4e892a9343da98bb901daa84e104883de7",
+          "textures/CoffeeTable_01_diff_1k.jpg": "170967df5c50342bb5f0273d1fb99f22cef80a0e7f50264e16dec75d1b2830ba",
+          "textures/CoffeeTable_01_arm_1k.jpg": "b8d7dfe15a11ba361919840f00f360d1133f985ff4321b2e891cf941eb5b51c0",
+          "CoffeeTable_01.bin": "1b047e37723ad62b6a204465b22b9fd40936957cee255f20ee65312db227fb11"
+        },
+        "scale_applied": 1.184931,
+        "triangles": 10404
+      }
+    ]
+  }
+}

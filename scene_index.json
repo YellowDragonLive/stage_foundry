@@ -1,6 +1,6 @@
 {
   "schema_version": "vmd_scene_index.v1",
-  "bundle_count": 13,
+  "bundle_count": 16,
   "cards": [
     {
       "schema_version": "vmd_scene_card.v1",
@@ -228,6 +228,791 @@
         }
       },
       "bundle_path": "bundles/cathedral_bell_plaza"
+    },
+    {
+      "schema_version": "vmd_scene_card.v1",
+      "stage_id": "curated_imperial_salon",
+      "scene_track": "curated_static",
+      "title": "CC0 藏品古典大理石沙龙厅 (CURATED IMPERIAL MARBLE SALON · CC0)",
+      "archetype": "curated_static_salon",
+      "unit_scale_m": 1.0,
+      "seasons": [
+        "any"
+      ],
+      "supports_timelapse": false,
+      "mood_tags": [
+        "curated",
+        "cc0",
+        "marble",
+        "salon",
+        "chandelier",
+        "classical",
+        "realistic",
+        "藏品",
+        "大理石沙龙"
+      ],
+      "luma_band": "mid-bright",
+      "anchors": [
+        "cc0_ballroom_hdri",
+        "cc0_marble_floor",
+        "cc0_chandelier_03",
+        "cc0_marble_bust",
+        "cc0_armchairs"
+      ],
+      "topology": "enclosed_room",
+      "deck_radius_m": 3.2,
+      "recommended_aspects": [
+        "16:9",
+        "21:9",
+        "9:16"
+      ],
+      "themes": [
+        "canonical",
+        "evening_dim"
+      ],
+      "default_theme": "canonical",
+      "entry_mjs": "stage.mjs",
+      "entry_glb": "stage.glb",
+      "glb_sha256": "c1e18c6a8172c85ef1eca366df1d86da840ab851f1737016010fd4da83397f7b",
+      "glb_triangles": 83857,
+      "source": "stage_foundry/bundles/curated_imperial_salon/stage.glb",
+      "spatial_envelope": {
+        "enclosure": "enclosed",
+        "nav_bounds_m": [
+          [
+            -4.2,
+            0.0,
+            -5.0
+          ],
+          [
+            4.2,
+            6.0,
+            5.0
+          ]
+        ],
+        "camera_envelope": {
+          "center_yaw_deg": 0.0,
+          "yaw_bounds_deg": [
+            -68.0,
+            68.0
+          ],
+          "min_dist_m": 1.25,
+          "max_dist_m": 8.5
+        }
+      },
+      "floor_zone": {
+        "shape": "disc",
+        "center_xz_m": [
+          0.0,
+          0.0
+        ],
+        "radius_m": 3.2,
+        "elevation_m": 0.0
+      },
+      "atmosphere": {
+        "lighting_profile": "warm_sunbeam",
+        "background_hex": "#2a2520",
+        "fog_color_hex": "#2a2520",
+        "fog_density": 0.002
+      },
+      "props": [
+        {
+          "node_name": "PROP_chandelier_main",
+          "role": "chandelier",
+          "pivot_m": [
+            0.0,
+            2.35,
+            -1.25
+          ],
+          "aabb_min_m": [
+            -0.5062,
+            2.35,
+            -1.7595
+          ],
+          "aabb_max_m": [
+            0.5062,
+            3.7,
+            -0.7405
+          ]
+        },
+        {
+          "node_name": "PROP_armchair_L",
+          "role": "primary_seat",
+          "pivot_m": [
+            -1.85,
+            0.0,
+            -0.85
+          ],
+          "aabb_min_m": [
+            -2.3397,
+            0.0,
+            -1.3208
+          ],
+          "aabb_max_m": [
+            -1.3603,
+            0.96,
+            -0.3792
+          ],
+          "mount": {
+            "mount_id": "MOUNT_armchair_L",
+            "kind": "chair",
+            "ergo_profile": "standard_chair",
+            "seat_pos_m": [
+              -1.8256,
+              0.46,
+              -0.7952
+            ],
+            "seat_height_m": 0.46,
+            "forward_vec": [
+              0.4067,
+              0.0,
+              0.9135
+            ]
+          }
+        },
+        {
+          "node_name": "PROP_armchair_R",
+          "role": "secondary_seat",
+          "pivot_m": [
+            1.85,
+            0.0,
+            -0.85
+          ],
+          "aabb_min_m": [
+            1.3603,
+            0.0,
+            -1.3208
+          ],
+          "aabb_max_m": [
+            2.3397,
+            0.96,
+            -0.3792
+          ],
+          "mount": {
+            "mount_id": "MOUNT_armchair_R",
+            "kind": "chair",
+            "ergo_profile": "standard_chair",
+            "seat_pos_m": [
+              1.8256,
+              0.46,
+              -0.7952
+            ],
+            "seat_height_m": 0.46,
+            "forward_vec": [
+              -0.4067,
+              0.0,
+              0.9135
+            ]
+          }
+        },
+        {
+          "node_name": "PROP_pedestal_table_L",
+          "role": "marble_pedestal",
+          "pivot_m": [
+            -2.85,
+            0.0,
+            -2.55
+          ],
+          "aabb_min_m": [
+            -3.1252,
+            0.0,
+            -2.8252
+          ],
+          "aabb_max_m": [
+            -2.5748,
+            0.92,
+            -2.2748
+          ]
+        },
+        {
+          "node_name": "PROP_pedestal_table_R",
+          "role": "marble_pedestal",
+          "pivot_m": [
+            2.85,
+            0.0,
+            -2.55
+          ],
+          "aabb_min_m": [
+            2.5748,
+            0.0,
+            -2.8252
+          ],
+          "aabb_max_m": [
+            3.1252,
+            0.92,
+            -2.2748
+          ]
+        },
+        {
+          "node_name": "PROP_marble_bust_L",
+          "role": "sculpture",
+          "pivot_m": [
+            -2.85,
+            0.92,
+            -2.55
+          ],
+          "aabb_min_m": [
+            -3.0654,
+            0.92,
+            -2.7755
+          ],
+          "aabb_max_m": [
+            -2.6346,
+            1.54,
+            -2.3245
+          ]
+        },
+        {
+          "node_name": "PROP_brass_vase_R",
+          "role": "ornament",
+          "pivot_m": [
+            2.85,
+            0.92,
+            -2.55
+          ],
+          "aabb_min_m": [
+            2.7347,
+            0.92,
+            -2.6653
+          ],
+          "aabb_max_m": [
+            2.9653,
+            1.48,
+            -2.4347
+          ]
+        },
+        {
+          "node_name": "PROP_center_console_back",
+          "role": "accent_table",
+          "pivot_m": [
+            0.0,
+            0.0,
+            -3.15
+          ],
+          "aabb_min_m": [
+            -0.9124,
+            0.0,
+            -3.7264
+          ],
+          "aabb_max_m": [
+            0.9124,
+            0.62,
+            -2.5736
+          ]
+        }
+      ],
+      "screens": [],
+      "default_mode": "canonical_salon",
+      "modes": {
+        "canonical_salon": {
+          "label": "原貌藏品·双人对谈",
+          "theme": "canonical",
+          "hide_props": [],
+          "prop_transforms": {}
+        },
+        "dance_clear": {
+          "label": "原貌藏品·净台独舞",
+          "theme": "canonical",
+          "hide_props": [
+            "PROP_armchair_L",
+            "PROP_armchair_R"
+          ],
+          "prop_transforms": {}
+        },
+        "evening_salon": {
+          "label": "柔光夜韵·原貌微调",
+          "theme": "evening_dim",
+          "hide_props": [],
+          "prop_transforms": {}
+        },
+        "default": {
+          "label": "全要素巡检",
+          "hide_props": [],
+          "prop_transforms": {}
+        }
+      },
+      "bundle_path": "bundles/curated_imperial_salon"
+    },
+    {
+      "schema_version": "vmd_scene_card.v1",
+      "stage_id": "curated_japanese_classroom",
+      "scene_track": "curated_static",
+      "title": "日式放学后教室（CC0 藏品少变轨）",
+      "archetype": "curated_japanese_classroom",
+      "unit_scale_m": 1.0,
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "supports_timelapse": false,
+      "mood_tags": [
+        "japanese_classroom",
+        "afterschool",
+        "sunny",
+        "sunset",
+        "cc0",
+        "curated_static"
+      ],
+      "luma_band": "bright",
+      "anchors": [
+        "curated_centerpiece"
+      ],
+      "topology": "enclosed_room",
+      "deck_radius_m": 2.5,
+      "recommended_aspects": [
+        "16:9",
+        "9:16"
+      ],
+      "themes": [
+        "canonical",
+        "sunset_afterschool",
+        "evening_dim"
+      ],
+      "default_theme": "canonical",
+      "entry_mjs": "stage.mjs",
+      "entry_glb": "stage.glb",
+      "glb_sha256": "3f6e3b8c7db1fdca7d6ed57c9c971ea0193018a730f07fa5381798f8bef66b73",
+      "glb_triangles": 92949,
+      "source": "stage_foundry/bundles/curated_japanese_classroom/stage.glb",
+      "spatial_envelope": {
+        "enclosure": "enclosed",
+        "nav_bounds_m": [
+          [
+            -4.2,
+            0.0,
+            -5.0
+          ],
+          [
+            4.2,
+            6.0,
+            5.0
+          ]
+        ],
+        "camera_envelope": {
+          "center_yaw_deg": 0.0,
+          "yaw_bounds_deg": [
+            -68.0,
+            68.0
+          ],
+          "min_dist_m": 1.25,
+          "max_dist_m": 8.5
+        }
+      },
+      "floor_zone": {
+        "shape": "disc",
+        "center_xz_m": [
+          0.0,
+          0.0
+        ],
+        "radius_m": 2.5,
+        "elevation_m": 0.0
+      },
+      "atmosphere": {
+        "lighting_profile": "warm_sunbeam",
+        "background_hex": "#2a2520",
+        "fog_color_hex": "#2a2520",
+        "fog_density": 0.002
+      },
+      "props": [
+        {
+          "node_name": "PROP_desk_L1",
+          "role": "desk",
+          "pivot_m": [
+            -1.65,
+            0.0,
+            -1.6
+          ],
+          "aabb_min_m": [
+            -1.9403,
+            0.0,
+            -1.8227
+          ],
+          "aabb_max_m": [
+            -1.3597,
+            0.72,
+            -1.3773
+          ]
+        },
+        {
+          "node_name": "PROP_desk_R1",
+          "role": "desk",
+          "pivot_m": [
+            1.65,
+            0.0,
+            -1.6
+          ],
+          "aabb_min_m": [
+            1.3597,
+            0.0,
+            -1.8227
+          ],
+          "aabb_max_m": [
+            1.9403,
+            0.72,
+            -1.3773
+          ]
+        },
+        {
+          "node_name": "PROP_desk_L2",
+          "role": "desk",
+          "pivot_m": [
+            -1.65,
+            0.0,
+            0.25
+          ],
+          "aabb_min_m": [
+            -1.9403,
+            0.0,
+            0.0273
+          ],
+          "aabb_max_m": [
+            -1.3597,
+            0.72,
+            0.4727
+          ]
+        },
+        {
+          "node_name": "PROP_desk_R2",
+          "role": "desk",
+          "pivot_m": [
+            1.65,
+            0.0,
+            0.25
+          ],
+          "aabb_min_m": [
+            1.3597,
+            0.0,
+            0.0273
+          ],
+          "aabb_max_m": [
+            1.9403,
+            0.72,
+            0.4727
+          ]
+        },
+        {
+          "node_name": "PROP_desk_L3",
+          "role": "desk",
+          "pivot_m": [
+            -1.65,
+            0.0,
+            2.1
+          ],
+          "aabb_min_m": [
+            -1.9403,
+            0.0,
+            1.8773
+          ],
+          "aabb_max_m": [
+            -1.3597,
+            0.72,
+            2.3227
+          ]
+        },
+        {
+          "node_name": "PROP_desk_R3",
+          "role": "desk",
+          "pivot_m": [
+            1.65,
+            0.0,
+            2.1
+          ],
+          "aabb_min_m": [
+            1.3597,
+            0.0,
+            1.8773
+          ],
+          "aabb_max_m": [
+            1.9403,
+            0.72,
+            2.3227
+          ]
+        },
+        {
+          "node_name": "PROP_chair_L1",
+          "role": "seating",
+          "pivot_m": [
+            -1.65,
+            0.0,
+            -1.02
+          ],
+          "aabb_min_m": [
+            -1.8919,
+            0.0,
+            -1.3086
+          ],
+          "aabb_max_m": [
+            -1.4081,
+            0.86,
+            -0.7314
+          ],
+          "mount": {
+            "mount_id": "MOUNT_chair_L1",
+            "kind": "chair",
+            "ergo_profile": "standard_chair",
+            "seat_pos_m": [
+              -1.65,
+              0.44,
+              -1.05
+            ],
+            "seat_height_m": 0.44,
+            "forward_vec": [
+              0.0,
+              0.0,
+              -1.0
+            ]
+          }
+        },
+        {
+          "node_name": "PROP_chair_R1",
+          "role": "seating",
+          "pivot_m": [
+            1.65,
+            0.0,
+            -1.02
+          ],
+          "aabb_min_m": [
+            1.4081,
+            0.0,
+            -1.3086
+          ],
+          "aabb_max_m": [
+            1.8919,
+            0.86,
+            -0.7314
+          ],
+          "mount": {
+            "mount_id": "MOUNT_chair_R1",
+            "kind": "chair",
+            "ergo_profile": "standard_chair",
+            "seat_pos_m": [
+              1.65,
+              0.44,
+              -1.05
+            ],
+            "seat_height_m": 0.44,
+            "forward_vec": [
+              0.0,
+              0.0,
+              -1.0
+            ]
+          }
+        },
+        {
+          "node_name": "PROP_chair_L2",
+          "role": "seating",
+          "pivot_m": [
+            -1.65,
+            0.0,
+            0.83
+          ],
+          "aabb_min_m": [
+            -1.8919,
+            0.0,
+            0.5414
+          ],
+          "aabb_max_m": [
+            -1.4081,
+            0.86,
+            1.1186
+          ]
+        },
+        {
+          "node_name": "PROP_chair_R2",
+          "role": "seating",
+          "pivot_m": [
+            1.65,
+            0.0,
+            0.83
+          ],
+          "aabb_min_m": [
+            1.4081,
+            0.0,
+            0.5414
+          ],
+          "aabb_max_m": [
+            1.8919,
+            0.86,
+            1.1186
+          ]
+        },
+        {
+          "node_name": "PROP_chair_L3",
+          "role": "seating",
+          "pivot_m": [
+            -1.65,
+            0.0,
+            2.68
+          ],
+          "aabb_min_m": [
+            -1.8919,
+            0.0,
+            2.3914
+          ],
+          "aabb_max_m": [
+            -1.4081,
+            0.86,
+            2.9686
+          ]
+        },
+        {
+          "node_name": "PROP_chair_R3",
+          "role": "seating",
+          "pivot_m": [
+            1.65,
+            0.0,
+            2.68
+          ],
+          "aabb_min_m": [
+            1.4081,
+            0.0,
+            2.3914
+          ],
+          "aabb_max_m": [
+            1.8919,
+            0.86,
+            2.9686
+          ]
+        },
+        {
+          "node_name": "PROP_teacher_desk",
+          "role": "podium",
+          "pivot_m": [
+            0.0,
+            0.12,
+            -3.95
+          ],
+          "aabb_min_m": [
+            -0.5533,
+            0.12,
+            -4.2944
+          ],
+          "aabb_max_m": [
+            0.5533,
+            0.9,
+            -3.6056
+          ]
+        },
+        {
+          "node_name": "PROP_wall_clock",
+          "role": "clock",
+          "pivot_m": [
+            0.0,
+            2.62,
+            -4.56
+          ],
+          "aabb_min_m": [
+            -0.17,
+            2.62,
+            -4.585
+          ],
+          "aabb_max_m": [
+            0.17,
+            2.96,
+            -4.535
+          ]
+        },
+        {
+          "node_name": "PROP_bookshelf_R",
+          "role": "bookshelf",
+          "pivot_m": [
+            3.88,
+            0.0,
+            0.0
+          ],
+          "aabb_min_m": [
+            3.6053,
+            0.0,
+            -0.6492
+          ],
+          "aabb_max_m": [
+            4.1547,
+            1.95,
+            0.6492
+          ]
+        },
+        {
+          "node_name": "PROP_window_plant",
+          "role": "plant",
+          "pivot_m": [
+            -4.2,
+            0.95,
+            -0.55
+          ],
+          "aabb_min_m": [
+            -4.3636,
+            0.95,
+            -0.7194
+          ],
+          "aabb_max_m": [
+            -4.0367,
+            1.33,
+            -0.3936
+          ]
+        },
+        {
+          "node_name": "PROP_trash_can",
+          "role": "decor",
+          "pivot_m": [
+            2.95,
+            0.0,
+            -4.18
+          ],
+          "aabb_min_m": [
+            2.4006,
+            0.0,
+            -4.3519
+          ],
+          "aabb_max_m": [
+            3.4994,
+            0.56,
+            -4.0081
+          ]
+        }
+      ],
+      "screens": [],
+      "default_mode": "afterschool_chat",
+      "modes": {
+        "afterschool_chat": {
+          "label": "午后放学闲聊（自然晴空）",
+          "theme": "canonical",
+          "hide_props": [],
+          "prop_transforms": {}
+        },
+        "sunset_confession": {
+          "label": "黄昏夕阳告白（斜阳余晖）",
+          "theme": "sunset_afterschool",
+          "hide_props": [],
+          "prop_transforms": {}
+        },
+        "dance_clear": {
+          "label": "清空课桌（宽敞地板独舞）",
+          "theme": "canonical",
+          "hide_props": [
+            "PROP_desk_L1",
+            "PROP_desk_R1",
+            "PROP_desk_L2",
+            "PROP_desk_R2",
+            "PROP_desk_L3",
+            "PROP_desk_R3",
+            "PROP_chair_L1",
+            "PROP_chair_R1",
+            "PROP_chair_L2",
+            "PROP_chair_R2",
+            "PROP_chair_L3",
+            "PROP_chair_R3"
+          ],
+          "prop_transforms": {}
+        },
+        "default": {
+          "label": "教室全览（零遮挡基线）",
+          "theme": "canonical",
+          "hide_props": [],
+          "prop_transforms": {}
+        }
+      },
+      "bundle_path": "bundles/curated_japanese_classroom"
     },
     {
       "schema_version": "vmd_scene_card.v1",
@@ -594,8 +1379,8 @@
       "default_theme": "sacred_vesper_gold",
       "entry_mjs": "stage.mjs",
       "entry_glb": "stage.glb",
-      "glb_sha256": "c1cfeb684b4749337879425fe6b9e86169ef2beb70271c5f7229e97157cb6d28",
-      "glb_triangles": 7868,
+      "glb_sha256": "c67a67559e9ce6bbe5d2a60be58c1f2496b35a62516f534e061e160190482ce0",
+      "glb_triangles": 23192,
       "source": "stage_foundry/bundles/gothic_cathedral_sanctuary/stage.glb",
       "spatial_envelope": {
         "enclosure": "enclosed",
@@ -646,13 +1431,13 @@
             -0.15
           ],
           "aabb_min_m": [
-            -2.883,
+            -2.8829,
             0.0,
             -0.8341
           ],
           "aabb_max_m": [
             -1.2171,
-            1.1,
+            1.08,
             0.4412
           ],
           "mount": {
@@ -686,8 +1471,8 @@
             -0.8341
           ],
           "aabb_max_m": [
-            2.883,
-            1.1,
+            2.8829,
+            1.08,
             0.4412
           ],
           "mount": {
@@ -716,13 +1501,13 @@
             -1.65
           ],
           "aabb_min_m": [
-            -3.3912,
+            -3.3895,
             0.0,
             -2.2624
           ],
           "aabb_max_m": [
             -1.7105,
-            1.1,
+            1.08,
             -1.1475
           ]
         },
@@ -740,8 +1525,8 @@
             -2.2624
           ],
           "aabb_max_m": [
-            3.3912,
-            1.1,
+            3.3895,
+            1.08,
             -1.1475
           ]
         },
@@ -1053,6 +1838,471 @@
       "entry_mjs": "stage.mjs",
       "source": "stage_foundry/bundles/press_apology_conference/stage.mjs",
       "bundle_path": "bundles/press_apology_conference"
+    },
+    {
+      "schema_version": "vmd_scene_card.v1",
+      "stage_id": "royal_castle_throne_hall",
+      "title": "王室城堡典礼大厅 · 白石金顶华尔兹与三风格王座厅 (ROYAL CASTLE THRONE HALL)",
+      "archetype": "royal_castle_great_hall",
+      "unit_scale_m": 1.0,
+      "seasons": [
+        "any"
+      ],
+      "supports_timelapse": false,
+      "mood_tags": [
+        "castle",
+        "palace",
+        "throne",
+        "ballroom",
+        "fairytale",
+        "indoor",
+        "waltz",
+        "banquet",
+        "ceremonial",
+        "城堡",
+        "王座厅",
+        "舞会",
+        "童话宫殿"
+      ],
+      "luma_band": "mid-bright",
+      "anchors": [
+        "gilded_rib_vault",
+        "royal_throne_dais",
+        "carved_stone_fireplace",
+        "crystal_chandeliers",
+        "heraldic_banners"
+      ],
+      "topology": "enclosed_room",
+      "deck_radius_m": 3.6,
+      "recommended_aspects": [
+        "16:9",
+        "21:9",
+        "9:16"
+      ],
+      "themes": [
+        "sunlit_ivory_ballroom",
+        "starlight_crystal_waltz",
+        "rose_coronation_gala"
+      ],
+      "default_theme": "sunlit_ivory_ballroom",
+      "entry_mjs": "stage.mjs",
+      "entry_glb": "stage.glb",
+      "glb_sha256": "8d2d90da0b4859be436afa0d2dec3fbb26ea882e1e7655c9c774d2b3ea7d8409",
+      "glb_triangles": 29836,
+      "source": "stage_foundry/bundles/royal_castle_throne_hall/stage.glb",
+      "spatial_envelope": {
+        "enclosure": "enclosed",
+        "nav_bounds_m": [
+          [
+            -4.4,
+            0.0,
+            -6.4
+          ],
+          [
+            4.4,
+            10.0,
+            6.4
+          ]
+        ],
+        "camera_envelope": {
+          "center_yaw_deg": 0.0,
+          "yaw_bounds_deg": [
+            -68.0,
+            68.0
+          ],
+          "min_dist_m": 1.25,
+          "max_dist_m": 10.2
+        }
+      },
+      "floor_zone": {
+        "shape": "disc",
+        "center_xz_m": [
+          0.0,
+          0.0
+        ],
+        "elevation_m": 0.0,
+        "radius_m": 3.6
+      },
+      "atmosphere": {
+        "lighting_profile": "warm_sunbeam",
+        "background_hex": "#28344a",
+        "fog_color_hex": "#33415c",
+        "fog_density": 0.0024
+      },
+      "props": [
+        {
+          "node_name": "PROP_royal_throne_01",
+          "role": "royal_throne",
+          "pivot_m": [
+            0.0,
+            0.42,
+            -5.85
+          ],
+          "aabb_min_m": [
+            -0.62,
+            0.42,
+            -6.3812
+          ],
+          "aabb_max_m": [
+            0.62,
+            2.78,
+            -5.38
+          ],
+          "mount": {
+            "mount_id": "MOUNT_throne_01",
+            "kind": "chair",
+            "ergo_profile": [
+              0.84,
+              0.96
+            ],
+            "seat_pos_m": [
+              0.0,
+              0.9,
+              -5.77
+            ],
+            "seat_height_m": 0.9,
+            "forward_vec": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "node_name": "PROP_velvet_chair_L",
+          "role": "primary_seat",
+          "pivot_m": [
+            -1.85,
+            0.0,
+            -0.45
+          ],
+          "aabb_min_m": [
+            -2.2542,
+            0.0,
+            -0.8314
+          ],
+          "aabb_max_m": [
+            -1.4316,
+            1.25,
+            -0.0366
+          ],
+          "mount": {
+            "mount_id": "MOUNT_velvet_chair_L",
+            "kind": "chair",
+            "ergo_profile": "standard_chair",
+            "seat_pos_m": [
+              -1.8337,
+              0.47,
+              -0.4135
+            ],
+            "seat_height_m": 0.47,
+            "forward_vec": [
+              0.4067,
+              0.0,
+              0.9135
+            ]
+          }
+        },
+        {
+          "node_name": "PROP_velvet_chair_R",
+          "role": "secondary_seat",
+          "pivot_m": [
+            1.85,
+            0.0,
+            -0.45
+          ],
+          "aabb_min_m": [
+            1.4316,
+            0.0,
+            -0.8314
+          ],
+          "aabb_max_m": [
+            2.2542,
+            1.25,
+            -0.0366
+          ],
+          "mount": {
+            "mount_id": "MOUNT_velvet_chair_R",
+            "kind": "chair",
+            "ergo_profile": "standard_chair",
+            "seat_pos_m": [
+              1.8337,
+              0.47,
+              -0.4135
+            ],
+            "seat_height_m": 0.47,
+            "forward_vec": [
+              -0.4067,
+              0.0,
+              0.9135
+            ]
+          }
+        },
+        {
+          "node_name": "PROP_banquet_table_L",
+          "role": "banquet_table",
+          "pivot_m": [
+            -2.95,
+            0.0,
+            1.15
+          ],
+          "aabb_min_m": [
+            -3.5,
+            0.0,
+            -0.07
+          ],
+          "aabb_max_m": [
+            -2.4,
+            1.245,
+            2.37
+          ]
+        },
+        {
+          "node_name": "PROP_banquet_table_R",
+          "role": "banquet_table",
+          "pivot_m": [
+            2.95,
+            0.0,
+            1.15
+          ],
+          "aabb_min_m": [
+            2.4,
+            0.0,
+            -0.07
+          ],
+          "aabb_max_m": [
+            3.5,
+            1.245,
+            2.37
+          ]
+        },
+        {
+          "node_name": "PROP_royal_lectern_01",
+          "role": "decree_lectern",
+          "pivot_m": [
+            -1.55,
+            0.42,
+            -4.85
+          ],
+          "aabb_min_m": [
+            -1.9656,
+            0.42,
+            -5.2656
+          ],
+          "aabb_max_m": [
+            -1.1344,
+            1.54,
+            -4.4344
+          ]
+        },
+        {
+          "node_name": "PROP_knight_armor_L",
+          "role": "royal_guard",
+          "pivot_m": [
+            -3.55,
+            0.42,
+            -5.75
+          ],
+          "aabb_min_m": [
+            -3.9627,
+            0.42,
+            -6.1627
+          ],
+          "aabb_max_m": [
+            -3.1373,
+            2.975,
+            -5.3373
+          ]
+        },
+        {
+          "node_name": "PROP_knight_armor_R",
+          "role": "royal_guard",
+          "pivot_m": [
+            3.55,
+            0.42,
+            -5.75
+          ],
+          "aabb_min_m": [
+            3.1373,
+            0.42,
+            -6.1627
+          ],
+          "aabb_max_m": [
+            3.9627,
+            2.975,
+            -5.3373
+          ]
+        },
+        {
+          "node_name": "PROP_candelabra_tall_L",
+          "role": "accent_light",
+          "pivot_m": [
+            -2.5,
+            0.42,
+            -4.7
+          ],
+          "aabb_min_m": [
+            -2.92,
+            0.42,
+            -4.952
+          ],
+          "aabb_max_m": [
+            -2.08,
+            2.435,
+            -4.448
+          ]
+        },
+        {
+          "node_name": "PROP_candelabra_tall_R",
+          "role": "accent_light",
+          "pivot_m": [
+            2.5,
+            0.42,
+            -4.7
+          ],
+          "aabb_min_m": [
+            2.08,
+            0.42,
+            -4.952
+          ],
+          "aabb_max_m": [
+            2.92,
+            2.435,
+            -4.448
+          ]
+        },
+        {
+          "node_name": "PROP_marble_pedestal_L",
+          "role": "marble_pedestal",
+          "pivot_m": [
+            -3.35,
+            0.0,
+            -2.75
+          ],
+          "aabb_min_m": [
+            -3.722,
+            0.0,
+            -3.122
+          ],
+          "aabb_max_m": [
+            -2.978,
+            1.86,
+            -2.378
+          ]
+        },
+        {
+          "node_name": "PROP_marble_pedestal_R",
+          "role": "marble_pedestal",
+          "pivot_m": [
+            3.35,
+            0.0,
+            -2.75
+          ],
+          "aabb_min_m": [
+            2.978,
+            0.0,
+            -3.122
+          ],
+          "aabb_max_m": [
+            3.722,
+            1.86,
+            -2.378
+          ]
+        },
+        {
+          "node_name": "PROP_rose_urn_center_R",
+          "role": "palace_decor",
+          "pivot_m": [
+            3.55,
+            0.0,
+            -1.55
+          ],
+          "aabb_min_m": [
+            3.25,
+            0.0,
+            -1.85
+          ],
+          "aabb_max_m": [
+            3.85,
+            1.56,
+            -1.25
+          ]
+        }
+      ],
+      "screens": [],
+      "default_mode": "ballroom_waltz",
+      "modes": {
+        "default": {
+          "label": "全要素巡检",
+          "hide_props": [],
+          "prop_transforms": {}
+        },
+        "ballroom_waltz": {
+          "label": "白石金顶·华尔兹净台",
+          "theme": "sunlit_ivory_ballroom",
+          "hide_props": [
+            "PROP_velvet_chair_L",
+            "PROP_velvet_chair_R",
+            "PROP_banquet_table_L",
+            "PROP_banquet_table_R",
+            "PROP_royal_lectern_01"
+          ],
+          "prop_transforms": {}
+        },
+        "throne_audience": {
+          "label": "王座朝觐·典礼御前",
+          "theme": "sunlit_ivory_ballroom",
+          "hide_props": [
+            "PROP_velvet_chair_L",
+            "PROP_velvet_chair_R",
+            "PROP_banquet_table_L",
+            "PROP_banquet_table_R"
+          ],
+          "prop_transforms": {}
+        },
+        "salon_parley": {
+          "label": "星辉水晶·双人对谈",
+          "theme": "starlight_crystal_waltz",
+          "hide_props": [
+            "PROP_banquet_table_L",
+            "PROP_banquet_table_R",
+            "PROP_royal_lectern_01"
+          ],
+          "prop_transforms": {}
+        },
+        "royal_banquet": {
+          "label": "玫瑰加冕·王室晚宴",
+          "theme": "rose_coronation_gala",
+          "hide_props": [
+            "PROP_velvet_chair_L",
+            "PROP_velvet_chair_R",
+            "PROP_royal_lectern_01"
+          ],
+          "prop_transforms": {}
+        },
+        "royal_decree": {
+          "label": "加冕敕令·御前宣讲",
+          "theme": "rose_coronation_gala",
+          "hide_props": [
+            "PROP_velvet_chair_L",
+            "PROP_velvet_chair_R",
+            "PROP_banquet_table_L",
+            "PROP_banquet_table_R"
+          ],
+          "prop_transforms": {
+            "PROP_royal_lectern_01": {
+              "offset_m": [
+                1.1,
+                -0.42,
+                3.85
+              ],
+              "rot_y_deg": -6.0,
+              "scale": 1.0
+            }
+          }
+        }
+      },
+      "bundle_path": "bundles/royal_castle_throne_hall"
     },
     {
       "schema_version": "vmd_scene_card.v1",

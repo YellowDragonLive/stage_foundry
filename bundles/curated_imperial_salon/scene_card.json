@@ -1,0 +1,303 @@
+{
+  "schema_version": "vmd_scene_card.v1",
+  "stage_id": "curated_imperial_salon",
+  "scene_track": "curated_static",
+  "title": "CC0 藏品古典大理石沙龙厅 (CURATED IMPERIAL MARBLE SALON · CC0)",
+  "archetype": "curated_static_salon",
+  "unit_scale_m": 1.0,
+  "seasons": [
+    "any"
+  ],
+  "supports_timelapse": false,
+  "mood_tags": [
+    "curated",
+    "cc0",
+    "marble",
+    "salon",
+    "chandelier",
+    "classical",
+    "realistic",
+    "藏品",
+    "大理石沙龙"
+  ],
+  "luma_band": "mid-bright",
+  "anchors": [
+    "cc0_ballroom_hdri",
+    "cc0_marble_floor",
+    "cc0_chandelier_03",
+    "cc0_marble_bust",
+    "cc0_armchairs"
+  ],
+  "topology": "enclosed_room",
+  "deck_radius_m": 3.2,
+  "recommended_aspects": [
+    "16:9",
+    "21:9",
+    "9:16"
+  ],
+  "themes": [
+    "canonical",
+    "evening_dim"
+  ],
+  "default_theme": "canonical",
+  "entry_mjs": "stage.mjs",
+  "entry_glb": "stage.glb",
+  "glb_sha256": "c1e18c6a8172c85ef1eca366df1d86da840ab851f1737016010fd4da83397f7b",
+  "glb_triangles": 83857,
+  "source": "stage_foundry/bundles/curated_imperial_salon/stage.glb",
+  "spatial_envelope": {
+    "enclosure": "enclosed",
+    "nav_bounds_m": [
+      [
+        -4.2,
+        0.0,
+        -5.0
+      ],
+      [
+        4.2,
+        6.0,
+        5.0
+      ]
+    ],
+    "camera_envelope": {
+      "center_yaw_deg": 0.0,
+      "yaw_bounds_deg": [
+        -68.0,
+        68.0
+      ],
+      "min_dist_m": 1.25,
+      "max_dist_m": 8.5
+    }
+  },
+  "floor_zone": {
+    "shape": "disc",
+    "center_xz_m": [
+      0.0,
+      0.0
+    ],
+    "radius_m": 3.2,
+    "elevation_m": 0.0
+  },
+  "atmosphere": {
+    "lighting_profile": "warm_sunbeam",
+    "background_hex": "#2a2520",
+    "fog_color_hex": "#2a2520",
+    "fog_density": 0.002
+  },
+  "props": [
+    {
+      "node_name": "PROP_chandelier_main",
+      "role": "chandelier",
+      "pivot_m": [
+        0.0,
+        2.35,
+        -1.25
+      ],
+      "aabb_min_m": [
+        -0.5062,
+        2.35,
+        -1.7595
+      ],
+      "aabb_max_m": [
+        0.5062,
+        3.7,
+        -0.7405
+      ]
+    },
+    {
+      "node_name": "PROP_armchair_L",
+      "role": "primary_seat",
+      "pivot_m": [
+        -1.85,
+        0.0,
+        -0.85
+      ],
+      "aabb_min_m": [
+        -2.3397,
+        0.0,
+        -1.3208
+      ],
+      "aabb_max_m": [
+        -1.3603,
+        0.96,
+        -0.3792
+      ],
+      "mount": {
+        "mount_id": "MOUNT_armchair_L",
+        "kind": "chair",
+        "ergo_profile": "standard_chair",
+        "seat_pos_m": [
+          -1.8256,
+          0.46,
+          -0.7952
+        ],
+        "seat_height_m": 0.46,
+        "forward_vec": [
+          0.4067,
+          0.0,
+          0.9135
+        ]
+      }
+    },
+    {
+      "node_name": "PROP_armchair_R",
+      "role": "secondary_seat",
+      "pivot_m": [
+        1.85,
+        0.0,
+        -0.85
+      ],
+      "aabb_min_m": [
+        1.3603,
+        0.0,
+        -1.3208
+      ],
+      "aabb_max_m": [
+        2.3397,
+        0.96,
+        -0.3792
+      ],
+      "mount": {
+        "mount_id": "MOUNT_armchair_R",
+        "kind": "chair",
+        "ergo_profile": "standard_chair",
+        "seat_pos_m": [
+          1.8256,
+          0.46,
+          -0.7952
+        ],
+        "seat_height_m": 0.46,
+        "forward_vec": [
+          -0.4067,
+          0.0,
+          0.9135
+        ]
+      }
+    },
+    {
+      "node_name": "PROP_pedestal_table_L",
+      "role": "marble_pedestal",
+      "pivot_m": [
+        -2.85,
+        0.0,
+        -2.55
+      ],
+      "aabb_min_m": [
+        -3.1252,
+        0.0,
+        -2.8252
+      ],
+      "aabb_max_m": [
+        -2.5748,
+        0.92,
+        -2.2748
+      ]
+    },
+    {
+      "node_name": "PROP_pedestal_table_R",
+      "role": "marble_pedestal",
+      "pivot_m": [
+        2.85,
+        0.0,
+        -2.55
+      ],
+      "aabb_min_m": [
+        2.5748,
+        0.0,
+        -2.8252
+      ],
+      "aabb_max_m": [
+        3.1252,
+        0.92,
+        -2.2748
+      ]
+    },
+    {
+      "node_name": "PROP_marble_bust_L",
+      "role": "sculpture",
+      "pivot_m": [
+        -2.85,
+        0.92,
+        -2.55
+      ],
+      "aabb_min_m": [
+        -3.0654,
+        0.92,
+        -2.7755
+      ],
+      "aabb_max_m": [
+        -2.6346,
+        1.54,
+        -2.3245
+      ]
+    },
+    {
+      "node_name": "PROP_brass_vase_R",
+      "role": "ornament",
+      "pivot_m": [
+        2.85,
+        0.92,
+        -2.55
+      ],
+      "aabb_min_m": [
+        2.7347,
+        0.92,
+        -2.6653
+      ],
+      "aabb_max_m": [
+        2.9653,
+        1.48,
+        -2.4347
+      ]
+    },
+    {
+      "node_name": "PROP_center_console_back",
+      "role": "accent_table",
+      "pivot_m": [
+        0.0,
+        0.0,
+        -3.15
+      ],
+      "aabb_min_m": [
+        -0.9124,
+        0.0,
+        -3.7264
+      ],
+      "aabb_max_m": [
+        0.9124,
+        0.62,
+        -2.5736
+      ]
+    }
+  ],
+  "screens": [],
+  "default_mode": "canonical_salon",
+  "modes": {
+    "canonical_salon": {
+      "label": "原貌藏品·双人对谈",
+      "theme": "canonical",
+      "hide_props": [],
+      "prop_transforms": {}
+    },
+    "dance_clear": {
+      "label": "原貌藏品·净台独舞",
+      "theme": "canonical",
+      "hide_props": [
+        "PROP_armchair_L",
+        "PROP_armchair_R"
+      ],
+      "prop_transforms": {}
+    },
+    "evening_salon": {
+      "label": "柔光夜韵·原貌微调",
+      "theme": "evening_dim",
+      "hide_props": [],
+      "prop_transforms": {}
+    },
+    "default": {
+      "label": "全要素巡检",
+      "hide_props": [],
+      "prop_transforms": {}
+    }
+  }
+}

@@ -1,6 +1,6 @@
-# stage_foundry v0.2 — 独立 3D 舞台资产工坊、开放原型注册表与自包含场景包库
+# stage_foundry v0.3 — 双轨独立 3D 舞台资产工坊（代码多变轨 + CC0 藏品少变轨）
 
-100% 独立运行的 3D 舞台资产工坊、开放式场景原型库（Open Archetype Registry）、360° 无缝环景构建器、双层空间几何/视线安检台与自包含场景包（Stage Bundle）检索库。与下游演播厅渲染宿主物理隔离，统一采用 **`1.0m` 真米制**，通过静态拍平的只读卡带契约（`vmd_scene_card.v1` / `vmd_scene_index.v1`）单向交付资产。
+100% 独立运行的 3D 舞台资产工坊，采用 **`procedural_mutable`（代码构建·高可变轨）** 与 **`curated_static`（CC0 免费 3D 资源搜集·少变写实轨）** 双轨物种分治架构。统一锁定 **`1.0m` 真米制**，通过静态拍平的只读卡带契约（`vmd_scene_card.v1` / `vmd_scene_index.v1`）向演播厅单向交付资产。
 
 ## 核心架构与目录结构
 
@@ -14,12 +14,17 @@
   - `stage_probe.mjs` & `glb_probe.mjs`：本仓内生 L2 无头 Three.js 空间探针（自适应 `disc/rect + elevation_m` 五点测地、`PROP_*` 非烘焙局部枢轴检查、分段高度自适应头/胸/膝视线 LOS 射线、帧确定性与 `dispose()` 显存释放）。
   - `preview_server.py`：零构建本地 3D 试景台，支持 `.mjs` 与 `.glb` 舞台、**顶部 `modes` 实时按钮切换与坐/跪/高脚/1.65m 站姿自适应线框小人**。
   - `pano_tools.py` & `anchored_pano.py` & `_pano_io.py`：4800×640 四段柔焦与非克隆同址四季无缝 360° 环景构建器。
-  - `cli.py`：统一命令行入口（`archetypes` / `init` / `build-card` / `save-archetype` / `index` / `list` / `build-pano` / `build-anchored` / `lint` / `preview`）。
-- `bundles/<stage_id>/`：自包含舞台包（含 10 套全景自然/演播舞台包，以及 `eastern_bamboo_teahouse`、`cathedral_bell_plaza` 与三风格室内大教堂 `gothic_cathedral_sanctuary` 1.0m 真米制软配置标杆包）。
+  - `asset_search.py` & `glb_calibrator.py` & `_cli_assets.py`：**v0.3 藏品少变轨核心**——免密钥检索 Poly Haven `CC0` 3D 精模/实拍 HDRI/扫描 PBR 材质、生成可视化选款画册 HTML、将拆分 `.gltf+.bin` 标定为 `1.0m` 真米制非烘焙 `PROP_*/MOUNT_*` 单文件 `stage.glb` 并写出纯文本 `cc0_lock.json` 锁单。
+  - `cli.py`：统一命令行入口（`search` / `curate` / `archetypes` / `init` / `build-card` / `save-archetype` / `index` / `list` / `build-pano` / `build-anchored` / `lint` / `preview`）。
+- `bundles/<stage_id>/`：自包含舞台包（含 10 套全景自然/演播舞台包，以及 `eastern_bamboo_teahouse`、`cathedral_bell_plaza`、三风格室内大教堂 `gothic_cathedral_sanctuary` 与三风格王室城堡大厅 `royal_castle_throne_hall` 1.0m 真米制软配置标杆包）。
 
 ## 快速开始（100% 独立运行，无需主仓环境）
 
 ```bash
+# 0. 【v0.3 藏品少变轨】搜索 CC0 精模/HDRI 生成可视化选款画册，并一键标定上架
+python -m stage_foundry search "chandelier" --kind models --sheet artifacts/search_sheets/chandeliers.html
+python -m stage_foundry curate curated_imperial_salon --from-lock
+
 # 1. 查看当前开放场景原型库（含基础母版）
 python -m stage_foundry archetypes --include-abstract
 

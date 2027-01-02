@@ -65,7 +65,7 @@ def test_gothic_cathedral_card_glb_sunbeam_terrace_grounding_and_budgets() -> No
         assert abs(p["pivot_m"][1] - 0.36) < 1e-4
         assert p["aabb_max_m"][2] <= -3.85 + 1e-4, f"{nm} 前缘 z={p['aabb_max_m'][2]} 越出第三阶圣坛 (-3.85m)"
 
-    # 校验 stage.glb 内 SunbeamGlow 具备原生 glTF BLEND + doubleSided，脱离 stage.mjs 亦非实心板
+    # 校验 stage.glb 内 SunbeamGlow 原生 BLEND + TEXCOORD_0 + 内嵌 normalTexture
     raw_glb = (BUNDLE_DIR / "stage.glb").read_bytes()
     c0_len = struct.unpack_from("<I", raw_glb, 12)[0]
     gltf = json.loads(raw_glb[20 : 20 + c0_len].decode("utf-8"))
@@ -73,10 +73,32 @@ def test_gothic_cathedral_card_glb_sunbeam_terrace_grounding_and_budgets() -> No
     assert sun_mat.get("alphaMode") == "BLEND"
     assert sun_mat.get("doubleSided") is True
     assert sun_mat["pbrMetallicRoughness"]["baseColorFactor"][3] <= 0.2
+    assert len(gltf.get("images", [])) >= 8 and len(gltf.get("textures", [])) >= 8
+    assert all("TEXCOORD_0" in pr["attributes"] for mesh in gltf["meshes"] for pr in mesh["primitives"])
+    stone_mat = next(m for m in gltf["materials"] if m["name"] == "NaveLimestone")
+    assert "normalTexture" in stone_mat and stone_mat["normalTexture"].get("scale", 0.0) >= 1.0
 
     rep = audit_bundle_self_contained(BUNDLE_DIR, repo_root=REPO_ROOT)
     assert rep["ok"] is True and not rep["warnings"]
     assert any(c["stage_id"] == "gothic_cathedral_sanctuary" for c in load_scene_index(REPO_ROOT)["cards"])
+
+
+def test_gothic_cathedral_cold_start_without_textures_dir_self_heals(tmp_path: Path) -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("cathedral_glb_fallback_test", BUNDLE_DIR / "build_stage_glb.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    out_glb = tmp_path / "cold_start.glb"
+    info = mod.build_stage_glb(out_glb, tex_dir=tmp_path / "nonexistent_textures_dir")
+    assert info["used_fallback_textures"] is True and out_glb.is_file()
+    raw = out_glb.read_bytes()
+    c0_len = struct.unpack_from("<I", raw, 12)[0]
+    gltf = json.loads(raw[20 : 20 + c0_len].decode("utf-8"))
+    assert len(gltf.get("images", [])) >= 8 and len(gltf.get("textures", [])) >= 8
+    assert all("TEXCOORD_0" in pr["attributes"] for mesh in gltf["meshes"] for pr in mesh["primitives"])
+    assert any("normalTexture" in m for m in gltf["materials"])
 
 
 def test_gothic_cathedral_l2_probe_all_modes_and_apply_glb_theme(tmp_path: Path) -> None:

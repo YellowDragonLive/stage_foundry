@@ -1,0 +1,480 @@
+{
+  "schema_version": "vmd_scene_card.v1",
+  "stage_id": "curated_japanese_classroom",
+  "scene_track": "curated_static",
+  "title": "日式放学后教室（CC0 藏品少变轨）",
+  "archetype": "curated_japanese_classroom",
+  "unit_scale_m": 1.0,
+  "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+  ],
+  "supports_timelapse": false,
+  "mood_tags": [
+    "japanese_classroom",
+    "afterschool",
+    "sunny",
+    "sunset",
+    "cc0",
+    "curated_static"
+  ],
+  "luma_band": "bright",
+  "anchors": [
+    "curated_centerpiece"
+  ],
+  "topology": "enclosed_room",
+  "deck_radius_m": 2.5,
+  "recommended_aspects": [
+    "16:9",
+    "9:16"
+  ],
+  "themes": [
+    "canonical",
+    "sunset_afterschool",
+    "evening_dim"
+  ],
+  "default_theme": "canonical",
+  "entry_mjs": "stage.mjs",
+  "entry_glb": "stage.glb",
+  "glb_sha256": "3f6e3b8c7db1fdca7d6ed57c9c971ea0193018a730f07fa5381798f8bef66b73",
+  "glb_triangles": 92949,
+  "source": "stage_foundry/bundles/curated_japanese_classroom/stage.glb",
+  "spatial_envelope": {
+    "enclosure": "enclosed",
+    "nav_bounds_m": [
+      [
+        -4.2,
+        0.0,
+        -5.0
+      ],
+      [
+        4.2,
+        6.0,
+        5.0
+      ]
+    ],
+    "camera_envelope": {
+      "center_yaw_deg": 0.0,
+      "yaw_bounds_deg": [
+        -68.0,
+        68.0
+      ],
+      "min_dist_m": 1.25,
+      "max_dist_m": 8.5
+    }
+  },
+  "floor_zone": {
+    "shape": "disc",
+    "center_xz_m": [
+      0.0,
+      0.0
+    ],
+    "radius_m": 2.5,
+    "elevation_m": 0.0
+  },
+  "atmosphere": {
+    "lighting_profile": "warm_sunbeam",
+    "background_hex": "#2a2520",
+    "fog_color_hex": "#2a2520",
+    "fog_density": 0.002
+  },
+  "props": [
+    {
+      "node_name": "PROP_desk_L1",
+      "role": "desk",
+      "pivot_m": [
+        -1.65,
+        0.0,
+        -1.6
+      ],
+      "aabb_min_m": [
+        -1.9403,
+        0.0,
+        -1.8227
+      ],
+      "aabb_max_m": [
+        -1.3597,
+        0.72,
+        -1.3773
+      ]
+    },
+    {
+      "node_name": "PROP_desk_R1",
+      "role": "desk",
+      "pivot_m": [
+        1.65,
+        0.0,
+        -1.6
+      ],
+      "aabb_min_m": [
+        1.3597,
+        0.0,
+        -1.8227
+      ],
+      "aabb_max_m": [
+        1.9403,
+        0.72,
+        -1.3773
+      ]
+    },
+    {
+      "node_name": "PROP_desk_L2",
+      "role": "desk",
+      "pivot_m": [
+        -1.65,
+        0.0,
+        0.25
+      ],
+      "aabb_min_m": [
+        -1.9403,
+        0.0,
+        0.0273
+      ],
+      "aabb_max_m": [
+        -1.3597,
+        0.72,
+        0.4727
+      ]
+    },
+    {
+      "node_name": "PROP_desk_R2",
+      "role": "desk",
+      "pivot_m": [
+        1.65,
+        0.0,
+        0.25
+      ],
+      "aabb_min_m": [
+        1.3597,
+        0.0,
+        0.0273
+      ],
+      "aabb_max_m": [
+        1.9403,
+        0.72,
+        0.4727
+      ]
+    },
+    {
+      "node_name": "PROP_desk_L3",
+      "role": "desk",
+      "pivot_m": [
+        -1.65,
+        0.0,
+        2.1
+      ],
+      "aabb_min_m": [
+        -1.9403,
+        0.0,
+        1.8773
+      ],
+      "aabb_max_m": [
+        -1.3597,
+        0.72,
+        2.3227
+      ]
+    },
+    {
+      "node_name": "PROP_desk_R3",
+      "role": "desk",
+      "pivot_m": [
+        1.65,
+        0.0,
+        2.1
+      ],
+      "aabb_min_m": [
+        1.3597,
+        0.0,
+        1.8773
+      ],
+      "aabb_max_m": [
+        1.9403,
+        0.72,
+        2.3227
+      ]
+    },
+    {
+      "node_name": "PROP_chair_L1",
+      "role": "seating",
+      "pivot_m": [
+        -1.65,
+        0.0,
+        -1.02
+      ],
+      "aabb_min_m": [
+        -1.8919,
+        0.0,
+        -1.3086
+      ],
+      "aabb_max_m": [
+        -1.4081,
+        0.86,
+        -0.7314
+      ],
+      "mount": {
+        "mount_id": "MOUNT_chair_L1",
+        "kind": "chair",
+        "ergo_profile": "standard_chair",
+        "seat_pos_m": [
+          -1.65,
+          0.44,
+          -1.05
+        ],
+        "seat_height_m": 0.44,
+        "forward_vec": [
+          0.0,
+          0.0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "node_name": "PROP_chair_R1",
+      "role": "seating",
+      "pivot_m": [
+        1.65,
+        0.0,
+        -1.02
+      ],
+      "aabb_min_m": [
+        1.4081,
+        0.0,
+        -1.3086
+      ],
+      "aabb_max_m": [
+        1.8919,
+        0.86,
+        -0.7314
+      ],
+      "mount": {
+        "mount_id": "MOUNT_chair_R1",
+        "kind": "chair",
+        "ergo_profile": "standard_chair",
+        "seat_pos_m": [
+          1.65,
+          0.44,
+          -1.05
+        ],
+        "seat_height_m": 0.44,
+        "forward_vec": [
+          0.0,
+          0.0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "node_name": "PROP_chair_L2",
+      "role": "seating",
+      "pivot_m": [
+        -1.65,
+        0.0,
+        0.83
+      ],
+      "aabb_min_m": [
+        -1.8919,
+        0.0,
+        0.5414
+      ],
+      "aabb_max_m": [
+        -1.4081,
+        0.86,
+        1.1186
+      ]
+    },
+    {
+      "node_name": "PROP_chair_R2",
+      "role": "seating",
+      "pivot_m": [
+        1.65,
+        0.0,
+        0.83
+      ],
+      "aabb_min_m": [
+        1.4081,
+        0.0,
+        0.5414
+      ],
+      "aabb_max_m": [
+        1.8919,
+        0.86,
+        1.1186
+      ]
+    },
+    {
+      "node_name": "PROP_chair_L3",
+      "role": "seating",
+      "pivot_m": [
+        -1.65,
+        0.0,
+        2.68
+      ],
+      "aabb_min_m": [
+        -1.8919,
+        0.0,
+        2.3914
+      ],
+      "aabb_max_m": [
+        -1.4081,
+        0.86,
+        2.9686
+      ]
+    },
+    {
+      "node_name": "PROP_chair_R3",
+      "role": "seating",
+      "pivot_m": [
+        1.65,
+        0.0,
+        2.68
+      ],
+      "aabb_min_m": [
+        1.4081,
+        0.0,
+        2.3914
+      ],
+      "aabb_max_m": [
+        1.8919,
+        0.86,
+        2.9686
+      ]
+    },
+    {
+      "node_name": "PROP_teacher_desk",
+      "role": "podium",
+      "pivot_m": [
+        0.0,
+        0.12,
+        -3.95
+      ],
+      "aabb_min_m": [
+        -0.5533,
+        0.12,
+        -4.2944
+      ],
+      "aabb_max_m": [
+        0.5533,
+        0.9,
+        -3.6056
+      ]
+    },
+    {
+      "node_name": "PROP_wall_clock",
+      "role": "clock",
+      "pivot_m": [
+        0.0,
+        2.62,
+        -4.56
+      ],
+      "aabb_min_m": [
+        -0.17,
+        2.62,
+        -4.585
+      ],
+      "aabb_max_m": [
+        0.17,
+        2.96,
+        -4.535
+      ]
+    },
+    {
+      "node_name": "PROP_bookshelf_R",
+      "role": "bookshelf",
+      "pivot_m": [
+        3.88,
+        0.0,
+        0.0
+      ],
+      "aabb_min_m": [
+        3.6053,
+        0.0,
+        -0.6492
+      ],
+      "aabb_max_m": [
+        4.1547,
+        1.95,
+        0.6492
+      ]
+    },
+    {
+      "node_name": "PROP_window_plant",
+      "role": "plant",
+      "pivot_m": [
+        -4.2,
+        0.95,
+        -0.55
+      ],
+      "aabb_min_m": [
+        -4.3636,
+        0.95,
+        -0.7194
+      ],
+      "aabb_max_m": [
+        -4.0367,
+        1.33,
+        -0.3936
+      ]
+    },
+    {
+      "node_name": "PROP_trash_can",
+      "role": "decor",
+      "pivot_m": [
+        2.95,
+        0.0,
+        -4.18
+      ],
+      "aabb_min_m": [
+        2.4006,
+        0.0,
+        -4.3519
+      ],
+      "aabb_max_m": [
+        3.4994,
+        0.56,
+        -4.0081
+      ]
+    }
+  ],
+  "screens": [],
+  "default_mode": "afterschool_chat",
+  "modes": {
+    "afterschool_chat": {
+      "label": "午后放学闲聊（自然晴空）",
+      "theme": "canonical",
+      "hide_props": [],
+      "prop_transforms": {}
+    },
+    "sunset_confession": {
+      "label": "黄昏夕阳告白（斜阳余晖）",
+      "theme": "sunset_afterschool",
+      "hide_props": [],
+      "prop_transforms": {}
+    },
+    "dance_clear": {
+      "label": "清空课桌（宽敞地板独舞）",
+      "theme": "canonical",
+      "hide_props": [
+        "PROP_desk_L1",
+        "PROP_desk_R1",
+        "PROP_desk_L2",
+        "PROP_desk_R2",
+        "PROP_desk_L3",
+        "PROP_desk_R3",
+        "PROP_chair_L1",
+        "PROP_chair_R1",
+        "PROP_chair_L2",
+        "PROP_chair_R2",
+        "PROP_chair_L3",
+        "PROP_chair_R3"
+      ],
+      "prop_transforms": {}
+    },
+    "default": {
+      "label": "教室全览（零遮挡基线）",
+      "theme": "canonical",
+      "hide_props": [],
+      "prop_transforms": {}
+    }
+  }
+}

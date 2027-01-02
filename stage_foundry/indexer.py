@@ -14,15 +14,14 @@ import re
 from typing import Any
 
 from .primitives import (
+    ALLOWED_SCENE_TRACKS,
     is_finite_num,
     strict_json_loads,
     validate_glb_header,
     validate_physical_primitives,
 )
 
-# ==============================================================================
 # §0 受控规则表（索引期只读封板 scene_card.json，绝不回读 <repo_root>/archetypes/）
-# ==============================================================================
 
 SCENE_CARD_SCHEMA = "vmd_scene_card.v1"
 SCENE_INDEX_SCHEMA = "vmd_scene_index.v1"
@@ -102,6 +101,8 @@ def validate_scene_card(card: dict[str, Any], bundle_dir: Path, *, repo_root: Pa
         raise ValueError(f"{bundle_dir.name}: deck_radius_m 必须为正数，实际为 {radius!r}")
     if card["luma_band"] not in ALLOWED_LUMA_BANDS:
         raise ValueError(f"{bundle_dir.name}: luma_band={card['luma_band']!r} 不在允许集合 {sorted(ALLOWED_LUMA_BANDS)}")
+    if "scene_track" in card and (not isinstance(card["scene_track"], str) or card["scene_track"] not in ALLOWED_SCENE_TRACKS):
+        raise ValueError(f"{bundle_dir.name}: scene_track={card['scene_track']!r} 不在 {sorted(ALLOWED_SCENE_TRACKS)}")
 
     seasons = _check_string_list(card["seasons"], "seasons", bundle_dir.name)
     bad_seasons = [s for s in seasons if s not in ALLOWED_SEASONS]

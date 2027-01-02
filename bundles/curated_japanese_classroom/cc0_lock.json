@@ -1,0 +1,736 @@
+{
+  "schema_version": "stage_foundry_cc0_lock.v1",
+  "stage_id": "curated_japanese_classroom",
+  "scene_track": "curated_static",
+  "glb_sha256": "3f6e3b8c7db1fdca7d6ed57c9c971ea0193018a730f07fa5381798f8bef66b73",
+  "glb_triangles": 92949,
+  "spec": {
+    "title": "日式放学后教室（CC0 藏品少变轨）",
+    "archetype": "curated_japanese_classroom",
+    "seasons": [
+      "spring",
+      "summer",
+      "autumn"
+    ],
+    "mood_tags": [
+      "japanese_classroom",
+      "afterschool",
+      "sunny",
+      "sunset",
+      "cc0",
+      "curated_static"
+    ],
+    "luma_band": "bright",
+    "topology": "enclosed_room",
+    "deck_radius_m": 2.5,
+    "recommended_aspects": [
+      "16:9",
+      "9:16"
+    ],
+    "themes": [
+      "canonical",
+      "sunset_afterschool",
+      "evening_dim"
+    ],
+    "default_theme": "canonical",
+    "default_mode": "afterschool_chat",
+    "ibl_hdri": "school_quad",
+    "ibl_res": "1k",
+    "room_shell": {
+      "preset": "japanese_classroom",
+      "width_m": 8.4,
+      "height_m": 3.35,
+      "depth_m": 9.2,
+      "tile_m": 2.2,
+      "floor_pbr": "laminate_floor_02",
+      "wall_pbr": "plastered_wall_04",
+      "wood_pbr": "wood_table_001"
+    },
+    "props": [
+      {
+        "node_name": "PROP_desk_L1",
+        "asset_id": "SchoolDesk_01",
+        "res": "1k",
+        "role": "desk",
+        "pivot_m": [
+          -1.65,
+          0.0,
+          -1.6
+        ],
+        "rot_y_deg": 180.0,
+        "target_height_m": 0.72,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_desk_R1",
+        "asset_id": "SchoolDesk_01",
+        "res": "1k",
+        "role": "desk",
+        "pivot_m": [
+          1.65,
+          0.0,
+          -1.6
+        ],
+        "rot_y_deg": 180.0,
+        "target_height_m": 0.72,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_desk_L2",
+        "asset_id": "SchoolDesk_01",
+        "res": "1k",
+        "role": "desk",
+        "pivot_m": [
+          -1.65,
+          0.0,
+          0.25
+        ],
+        "rot_y_deg": 180.0,
+        "target_height_m": 0.72,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_desk_R2",
+        "asset_id": "SchoolDesk_01",
+        "res": "1k",
+        "role": "desk",
+        "pivot_m": [
+          1.65,
+          0.0,
+          0.25
+        ],
+        "rot_y_deg": 180.0,
+        "target_height_m": 0.72,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_desk_L3",
+        "asset_id": "SchoolDesk_01",
+        "res": "1k",
+        "role": "desk",
+        "pivot_m": [
+          -1.65,
+          0.0,
+          2.1
+        ],
+        "rot_y_deg": 180.0,
+        "target_height_m": 0.72,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_desk_R3",
+        "asset_id": "SchoolDesk_01",
+        "res": "1k",
+        "role": "desk",
+        "pivot_m": [
+          1.65,
+          0.0,
+          2.1
+        ],
+        "rot_y_deg": 180.0,
+        "target_height_m": 0.72,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_chair_L1",
+        "asset_id": "SchoolChair_01",
+        "res": "1k",
+        "role": "seating",
+        "pivot_m": [
+          -1.65,
+          0.0,
+          -1.02
+        ],
+        "rot_y_deg": 180.0,
+        "target_height_m": 0.86,
+        "yaw_offset_deg": 0.0,
+        "forward_vec": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "mount": {
+          "mount_id": "MOUNT_chair_L1",
+          "local_seat_m": [
+            0.0,
+            0.44,
+            0.03
+          ],
+          "ergo_profile": "standard_chair"
+        }
+      },
+      {
+        "node_name": "PROP_chair_R1",
+        "asset_id": "SchoolChair_01",
+        "res": "1k",
+        "role": "seating",
+        "pivot_m": [
+          1.65,
+          0.0,
+          -1.02
+        ],
+        "rot_y_deg": 180.0,
+        "target_height_m": 0.86,
+        "yaw_offset_deg": 0.0,
+        "forward_vec": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "mount": {
+          "mount_id": "MOUNT_chair_R1",
+          "local_seat_m": [
+            0.0,
+            0.44,
+            0.03
+          ],
+          "ergo_profile": "standard_chair"
+        }
+      },
+      {
+        "node_name": "PROP_chair_L2",
+        "asset_id": "SchoolChair_01",
+        "res": "1k",
+        "role": "seating",
+        "pivot_m": [
+          -1.65,
+          0.0,
+          0.83
+        ],
+        "rot_y_deg": 180.0,
+        "target_height_m": 0.86,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_chair_R2",
+        "asset_id": "SchoolChair_01",
+        "res": "1k",
+        "role": "seating",
+        "pivot_m": [
+          1.65,
+          0.0,
+          0.83
+        ],
+        "rot_y_deg": 180.0,
+        "target_height_m": 0.86,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_chair_L3",
+        "asset_id": "SchoolChair_01",
+        "res": "1k",
+        "role": "seating",
+        "pivot_m": [
+          -1.65,
+          0.0,
+          2.68
+        ],
+        "rot_y_deg": 180.0,
+        "target_height_m": 0.86,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_chair_R3",
+        "asset_id": "SchoolChair_01",
+        "res": "1k",
+        "role": "seating",
+        "pivot_m": [
+          1.65,
+          0.0,
+          2.68
+        ],
+        "rot_y_deg": 180.0,
+        "target_height_m": 0.86,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_teacher_desk",
+        "asset_id": "wooden_table_02",
+        "res": "1k",
+        "role": "podium",
+        "pivot_m": [
+          0.0,
+          0.12,
+          -3.95
+        ],
+        "rot_y_deg": 0.0,
+        "target_height_m": 0.78,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_wall_clock",
+        "asset_id": "wall_clock",
+        "res": "1k",
+        "role": "clock",
+        "pivot_m": [
+          0.0,
+          2.62,
+          -4.56
+        ],
+        "rot_y_deg": 0.0,
+        "target_height_m": 0.34,
+        "pitch_x_deg": 0.0,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_bookshelf_R",
+        "asset_id": "wooden_bookshelf_worn",
+        "res": "1k",
+        "role": "bookshelf",
+        "pivot_m": [
+          3.88,
+          0.0,
+          0.0
+        ],
+        "rot_y_deg": -90.0,
+        "target_height_m": 1.95,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_window_plant",
+        "asset_id": "potted_plant_04",
+        "res": "1k",
+        "role": "plant",
+        "pivot_m": [
+          -4.2,
+          0.95,
+          -0.55
+        ],
+        "rot_y_deg": 25.0,
+        "target_height_m": 0.38,
+        "yaw_offset_deg": 0.0
+      },
+      {
+        "node_name": "PROP_trash_can",
+        "asset_id": "metal_trash_can",
+        "res": "1k",
+        "role": "decor",
+        "pivot_m": [
+          2.95,
+          0.0,
+          -4.18
+        ],
+        "rot_y_deg": 0.0,
+        "target_height_m": 0.56,
+        "yaw_offset_deg": 0.0
+      }
+    ],
+    "modes": {
+      "afterschool_chat": {
+        "label": "午后放学闲聊（自然晴空）",
+        "theme": "canonical",
+        "hide_props": [],
+        "prop_transforms": {}
+      },
+      "sunset_confession": {
+        "label": "黄昏夕阳告白（斜阳余晖）",
+        "theme": "sunset_afterschool",
+        "hide_props": [],
+        "prop_transforms": {}
+      },
+      "dance_clear": {
+        "label": "清空课桌（宽敞地板独舞）",
+        "theme": "canonical",
+        "hide_props": [
+          "PROP_desk_L1",
+          "PROP_desk_R1",
+          "PROP_desk_L2",
+          "PROP_desk_R2",
+          "PROP_desk_L3",
+          "PROP_desk_R3",
+          "PROP_chair_L1",
+          "PROP_chair_R1",
+          "PROP_chair_L2",
+          "PROP_chair_R2",
+          "PROP_chair_L3",
+          "PROP_chair_R3"
+        ],
+        "prop_transforms": {}
+      },
+      "default": {
+        "label": "教室全览（零遮挡基线）",
+        "theme": "canonical",
+        "hide_props": [],
+        "prop_transforms": {}
+      }
+    },
+    "camera_presets": {
+      "wide": {
+        "pos": [
+          2.35,
+          1.72,
+          3.85
+        ],
+        "target": [
+          -0.35,
+          1.25,
+          -1.6
+        ],
+        "fov": 44
+      },
+      "hero_window": {
+        "pos": [
+          0.85,
+          1.38,
+          1.65
+        ],
+        "target": [
+          -2.15,
+          1.05,
+          -1.2
+        ],
+        "fov": 40
+      },
+      "desk_closeup": {
+        "pos": [
+          -0.35,
+          1.18,
+          0.2
+        ],
+        "target": [
+          -1.75,
+          0.72,
+          -1.35
+        ],
+        "fov": 38
+      },
+      "podium_front": {
+        "pos": [
+          -2.4,
+          1.55,
+          -2.1
+        ],
+        "target": [
+          0.65,
+          1.15,
+          1.2
+        ],
+        "fov": 44
+      }
+    }
+  },
+  "locked_assets": {
+    "ibl": {
+      "provider": "polyhaven",
+      "asset_id": "school_quad",
+      "res": "1k",
+      "license": "CC0-1.0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/school_quad_1k.hdr",
+      "hdr_sha256": "264c1dce1fa1ed2a29df04a29be6b1d32d4aa73910e43f26efa276f8a0f0831e",
+      "env_png_sha256": "05bb31b75526c8fc61c981ff88231ef8d99e217e376f3ae7eaa26c2e69635c82"
+    },
+    "surfaces": {
+      "floor": {
+        "asset_id": "laminate_floor_02",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "albedo": "c112a8fb107d8600a2974af2f9fa9b595c491a33a59982e22706e9650990bf8f",
+          "normal": "ec501e1c76269cabc1648ab0e3f38db1b062ffef7ff4ce037fdc369383afd005",
+          "orm": "92b006e3cb98766cb904b5b373d1264290e1cd10fe4ab7a85425db33f0313a75"
+        }
+      },
+      "wall": {
+        "asset_id": "plastered_wall_04",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "albedo": "52d789111bbe93d311c22e49d28b56256593c8f84c75742642403da857a36503",
+          "normal": "c0a41dc06e33072ec1156d89f3bd4b481a479616791d4e9df6c5ee7b3283db82",
+          "orm": "9ffc6cc7b58f95972361ac887df92fdf3e6d86b96ecadcac17cbc2676cb8617d"
+        }
+      },
+      "wood": {
+        "asset_id": "wood_table_001",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "albedo": "460dd08d240f4a1f02982415048c3c5c200f385db212da18dc7e2df68bf4d0be",
+          "normal": "9bf7ddf5721e225c20290f1772ae37f9bdfd49658f6d458259eb794e2149d3cf",
+          "orm": "29d3f34a7c2c213e21b320365495fad673d3c8a3ce885b879fc0a77a187dd828"
+        }
+      }
+    },
+    "props": [
+      {
+        "node_name": "PROP_desk_L1",
+        "asset_id": "SchoolDesk_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "SchoolDesk_01_1k.gltf": "9d840b58a9e66ce9dc3d8d5396fb97cf954b12dc27adaf41b8cc78ae1a6404eb",
+          "textures/SchoolDesk_01_diff_1k.jpg": "4fed6d98265c6be27b9e6c9b010a5bba55a9aca4edfcc3fae9a12309ca6a5b94",
+          "textures/SchoolDesk_01_nor_gl_1k.jpg": "64de8791fec46894945136190504127d194c1fc8d999e15c639dc94d053581be",
+          "textures/SchoolDesk_01_arm_1k.jpg": "ee1e2ea17ca21471b8a4822400ddc6bd3a4d441822a7eb429bef8cb1ab6dd43d",
+          "SchoolDesk_01.bin": "80d0ece097fde9b1efe15a9babfb6bb1573d228bab6e02e3806cb5eca39c2c0c"
+        },
+        "scale_applied": 0.815744,
+        "triangles": 4162
+      },
+      {
+        "node_name": "PROP_desk_R1",
+        "asset_id": "SchoolDesk_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "SchoolDesk_01_1k.gltf": "9d840b58a9e66ce9dc3d8d5396fb97cf954b12dc27adaf41b8cc78ae1a6404eb",
+          "textures/SchoolDesk_01_diff_1k.jpg": "4fed6d98265c6be27b9e6c9b010a5bba55a9aca4edfcc3fae9a12309ca6a5b94",
+          "textures/SchoolDesk_01_nor_gl_1k.jpg": "64de8791fec46894945136190504127d194c1fc8d999e15c639dc94d053581be",
+          "textures/SchoolDesk_01_arm_1k.jpg": "ee1e2ea17ca21471b8a4822400ddc6bd3a4d441822a7eb429bef8cb1ab6dd43d",
+          "SchoolDesk_01.bin": "80d0ece097fde9b1efe15a9babfb6bb1573d228bab6e02e3806cb5eca39c2c0c"
+        },
+        "scale_applied": 0.815744,
+        "triangles": 4162
+      },
+      {
+        "node_name": "PROP_desk_L2",
+        "asset_id": "SchoolDesk_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "SchoolDesk_01_1k.gltf": "9d840b58a9e66ce9dc3d8d5396fb97cf954b12dc27adaf41b8cc78ae1a6404eb",
+          "textures/SchoolDesk_01_diff_1k.jpg": "4fed6d98265c6be27b9e6c9b010a5bba55a9aca4edfcc3fae9a12309ca6a5b94",
+          "textures/SchoolDesk_01_nor_gl_1k.jpg": "64de8791fec46894945136190504127d194c1fc8d999e15c639dc94d053581be",
+          "textures/SchoolDesk_01_arm_1k.jpg": "ee1e2ea17ca21471b8a4822400ddc6bd3a4d441822a7eb429bef8cb1ab6dd43d",
+          "SchoolDesk_01.bin": "80d0ece097fde9b1efe15a9babfb6bb1573d228bab6e02e3806cb5eca39c2c0c"
+        },
+        "scale_applied": 0.815744,
+        "triangles": 4162
+      },
+      {
+        "node_name": "PROP_desk_R2",
+        "asset_id": "SchoolDesk_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "SchoolDesk_01_1k.gltf": "9d840b58a9e66ce9dc3d8d5396fb97cf954b12dc27adaf41b8cc78ae1a6404eb",
+          "textures/SchoolDesk_01_diff_1k.jpg": "4fed6d98265c6be27b9e6c9b010a5bba55a9aca4edfcc3fae9a12309ca6a5b94",
+          "textures/SchoolDesk_01_nor_gl_1k.jpg": "64de8791fec46894945136190504127d194c1fc8d999e15c639dc94d053581be",
+          "textures/SchoolDesk_01_arm_1k.jpg": "ee1e2ea17ca21471b8a4822400ddc6bd3a4d441822a7eb429bef8cb1ab6dd43d",
+          "SchoolDesk_01.bin": "80d0ece097fde9b1efe15a9babfb6bb1573d228bab6e02e3806cb5eca39c2c0c"
+        },
+        "scale_applied": 0.815744,
+        "triangles": 4162
+      },
+      {
+        "node_name": "PROP_desk_L3",
+        "asset_id": "SchoolDesk_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "SchoolDesk_01_1k.gltf": "9d840b58a9e66ce9dc3d8d5396fb97cf954b12dc27adaf41b8cc78ae1a6404eb",
+          "textures/SchoolDesk_01_diff_1k.jpg": "4fed6d98265c6be27b9e6c9b010a5bba55a9aca4edfcc3fae9a12309ca6a5b94",
+          "textures/SchoolDesk_01_nor_gl_1k.jpg": "64de8791fec46894945136190504127d194c1fc8d999e15c639dc94d053581be",
+          "textures/SchoolDesk_01_arm_1k.jpg": "ee1e2ea17ca21471b8a4822400ddc6bd3a4d441822a7eb429bef8cb1ab6dd43d",
+          "SchoolDesk_01.bin": "80d0ece097fde9b1efe15a9babfb6bb1573d228bab6e02e3806cb5eca39c2c0c"
+        },
+        "scale_applied": 0.815744,
+        "triangles": 4162
+      },
+      {
+        "node_name": "PROP_desk_R3",
+        "asset_id": "SchoolDesk_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "SchoolDesk_01_1k.gltf": "9d840b58a9e66ce9dc3d8d5396fb97cf954b12dc27adaf41b8cc78ae1a6404eb",
+          "textures/SchoolDesk_01_diff_1k.jpg": "4fed6d98265c6be27b9e6c9b010a5bba55a9aca4edfcc3fae9a12309ca6a5b94",
+          "textures/SchoolDesk_01_nor_gl_1k.jpg": "64de8791fec46894945136190504127d194c1fc8d999e15c639dc94d053581be",
+          "textures/SchoolDesk_01_arm_1k.jpg": "ee1e2ea17ca21471b8a4822400ddc6bd3a4d441822a7eb429bef8cb1ab6dd43d",
+          "SchoolDesk_01.bin": "80d0ece097fde9b1efe15a9babfb6bb1573d228bab6e02e3806cb5eca39c2c0c"
+        },
+        "scale_applied": 0.815744,
+        "triangles": 4162
+      },
+      {
+        "node_name": "PROP_chair_L1",
+        "asset_id": "SchoolChair_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "SchoolChair_01_1k.gltf": "1db6aca4bf379c2d568b2068492dcfcda15d764c0c3d98a970055af25b46281e",
+          "textures/SchoolChair_01_nor_gl_1k.jpg": "4ee930562ad26e8c98af75e8aa6577d01cb56f6d22628f4e95c385e5364f0623",
+          "textures/SchoolChair_01_diff_1k.jpg": "f10ae4dbddfb056ef716770ebd96e0eff0aa6f0b5ad0f263ff51c5cade6e1d8f",
+          "textures/SchoolChair_01_arm_1k.jpg": "ff773eb01c9d59130dc3cc0274951ac626d73fa1b2f7eee519af4ca80835568b",
+          "SchoolChair_01.bin": "7d64d556ba88d3962778085b9a190f1adb0d84e667bca8ef032c0ae34b31a9fe"
+        },
+        "scale_applied": 0.854841,
+        "triangles": 5072
+      },
+      {
+        "node_name": "PROP_chair_R1",
+        "asset_id": "SchoolChair_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "SchoolChair_01_1k.gltf": "1db6aca4bf379c2d568b2068492dcfcda15d764c0c3d98a970055af25b46281e",
+          "textures/SchoolChair_01_nor_gl_1k.jpg": "4ee930562ad26e8c98af75e8aa6577d01cb56f6d22628f4e95c385e5364f0623",
+          "textures/SchoolChair_01_diff_1k.jpg": "f10ae4dbddfb056ef716770ebd96e0eff0aa6f0b5ad0f263ff51c5cade6e1d8f",
+          "textures/SchoolChair_01_arm_1k.jpg": "ff773eb01c9d59130dc3cc0274951ac626d73fa1b2f7eee519af4ca80835568b",
+          "SchoolChair_01.bin": "7d64d556ba88d3962778085b9a190f1adb0d84e667bca8ef032c0ae34b31a9fe"
+        },
+        "scale_applied": 0.854841,
+        "triangles": 5072
+      },
+      {
+        "node_name": "PROP_chair_L2",
+        "asset_id": "SchoolChair_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "SchoolChair_01_1k.gltf": "1db6aca4bf379c2d568b2068492dcfcda15d764c0c3d98a970055af25b46281e",
+          "textures/SchoolChair_01_nor_gl_1k.jpg": "4ee930562ad26e8c98af75e8aa6577d01cb56f6d22628f4e95c385e5364f0623",
+          "textures/SchoolChair_01_diff_1k.jpg": "f10ae4dbddfb056ef716770ebd96e0eff0aa6f0b5ad0f263ff51c5cade6e1d8f",
+          "textures/SchoolChair_01_arm_1k.jpg": "ff773eb01c9d59130dc3cc0274951ac626d73fa1b2f7eee519af4ca80835568b",
+          "SchoolChair_01.bin": "7d64d556ba88d3962778085b9a190f1adb0d84e667bca8ef032c0ae34b31a9fe"
+        },
+        "scale_applied": 0.854841,
+        "triangles": 5072
+      },
+      {
+        "node_name": "PROP_chair_R2",
+        "asset_id": "SchoolChair_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "SchoolChair_01_1k.gltf": "1db6aca4bf379c2d568b2068492dcfcda15d764c0c3d98a970055af25b46281e",
+          "textures/SchoolChair_01_nor_gl_1k.jpg": "4ee930562ad26e8c98af75e8aa6577d01cb56f6d22628f4e95c385e5364f0623",
+          "textures/SchoolChair_01_diff_1k.jpg": "f10ae4dbddfb056ef716770ebd96e0eff0aa6f0b5ad0f263ff51c5cade6e1d8f",
+          "textures/SchoolChair_01_arm_1k.jpg": "ff773eb01c9d59130dc3cc0274951ac626d73fa1b2f7eee519af4ca80835568b",
+          "SchoolChair_01.bin": "7d64d556ba88d3962778085b9a190f1adb0d84e667bca8ef032c0ae34b31a9fe"
+        },
+        "scale_applied": 0.854841,
+        "triangles": 5072
+      },
+      {
+        "node_name": "PROP_chair_L3",
+        "asset_id": "SchoolChair_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "SchoolChair_01_1k.gltf": "1db6aca4bf379c2d568b2068492dcfcda15d764c0c3d98a970055af25b46281e",
+          "textures/SchoolChair_01_nor_gl_1k.jpg": "4ee930562ad26e8c98af75e8aa6577d01cb56f6d22628f4e95c385e5364f0623",
+          "textures/SchoolChair_01_diff_1k.jpg": "f10ae4dbddfb056ef716770ebd96e0eff0aa6f0b5ad0f263ff51c5cade6e1d8f",
+          "textures/SchoolChair_01_arm_1k.jpg": "ff773eb01c9d59130dc3cc0274951ac626d73fa1b2f7eee519af4ca80835568b",
+          "SchoolChair_01.bin": "7d64d556ba88d3962778085b9a190f1adb0d84e667bca8ef032c0ae34b31a9fe"
+        },
+        "scale_applied": 0.854841,
+        "triangles": 5072
+      },
+      {
+        "node_name": "PROP_chair_R3",
+        "asset_id": "SchoolChair_01",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "SchoolChair_01_1k.gltf": "1db6aca4bf379c2d568b2068492dcfcda15d764c0c3d98a970055af25b46281e",
+          "textures/SchoolChair_01_nor_gl_1k.jpg": "4ee930562ad26e8c98af75e8aa6577d01cb56f6d22628f4e95c385e5364f0623",
+          "textures/SchoolChair_01_diff_1k.jpg": "f10ae4dbddfb056ef716770ebd96e0eff0aa6f0b5ad0f263ff51c5cade6e1d8f",
+          "textures/SchoolChair_01_arm_1k.jpg": "ff773eb01c9d59130dc3cc0274951ac626d73fa1b2f7eee519af4ca80835568b",
+          "SchoolChair_01.bin": "7d64d556ba88d3962778085b9a190f1adb0d84e667bca8ef032c0ae34b31a9fe"
+        },
+        "scale_applied": 0.854841,
+        "triangles": 5072
+      },
+      {
+        "node_name": "PROP_teacher_desk",
+        "asset_id": "wooden_table_02",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "wooden_table_02_1k.gltf": "bb38e301840cb629d72c43c83fdb7fb308518efe2d0bc01e1ed0e9a9e43ed9d3",
+          "textures/wooden_table_02_diff_1k.jpg": "2334ac3e23d69222322515d9bad066b4e90d7d81989fe231b8fb12f39179ad9e",
+          "textures/wooden_table_02_nor_gl_1k.jpg": "9470e08e5dab4ab6a7cafab2a488a50fb54fa8f38890e9032c39dcbf7f5846d2",
+          "wooden_table_02.bin": "52ed7cc67b3aa403375cf9bd18050e8cc21bcced6532a0183c1a733f0965df6d",
+          "textures/wooden_table_02_arm_1k.jpg": "b970a81e4b03f3b8a341c9eb639f112fff1782d681c846255ebc9073cd803ced"
+        },
+        "scale_applied": 0.975557,
+        "triangles": 196
+      },
+      {
+        "node_name": "PROP_wall_clock",
+        "asset_id": "wall_clock",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "wall_clock_1k.gltf": "4e67385443e808bc709c054c1de5be1e83d4bf07eb0893884c301fec0bae8bc6",
+          "textures/wall_clock_nor_gl_1k.jpg": "6138946e055828e92d5e0d8d50c75e3d2da0ea789dd6512b30f85f0e18435d00",
+          "textures/wall_clock_diff_1k.jpg": "012bfc3ceecd5e35679fe5764e33b6d1b8a631ad4fc9f5b267af25ad10468672",
+          "textures/wall_clock_arm_1k.jpg": "c78aabec7bb4af4fd6818be1099523e59bf12d88c872530b2260cdea08d81968",
+          "textures/wall_clock_glass_arm_1k.jpg": "42804955958b3d0fdc1da8d4c4e8e909b04f659ae1b02911e148abe0741b8b84",
+          "wall_clock.bin": "61d9fe03e871508230160de546ef505f3f4405b1e82c167536945a483a8bb639"
+        },
+        "scale_applied": 1.060872,
+        "triangles": 3658
+      },
+      {
+        "node_name": "PROP_bookshelf_R",
+        "asset_id": "wooden_bookshelf_worn",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "wooden_bookshelf_worn_1k.gltf": "a1c5b3f1e71ae0b5eb73047e8097bceaa5f17e5d2d0d7ae1b8053d5ec0878fc6",
+          "textures/wooden_bookshelf_worn_nor_gl_1k.jpg": "90ffb1b3f7bb638d5a7e1a2b244a260d623e314a6010a6b8c23c57203e510ac9",
+          "wooden_bookshelf_worn.bin": "170758113b50132380ab46943f6eab18f2714460dead065aae37241a94abf0f9",
+          "textures/wooden_bookshelf_worn_arm_1k.jpg": "41b3aca38fb55cb300d971016a597c80425da3744a6d33d82fe78f9dbe609eaa",
+          "textures/wooden_bookshelf_worn_diff_1k.jpg": "970f60178decadd0d8fb1e5872f718350a49b027fd69469210c41ead350cba56"
+        },
+        "scale_applied": 0.945023,
+        "triangles": 10106
+      },
+      {
+        "node_name": "PROP_window_plant",
+        "asset_id": "potted_plant_04",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "potted_plant_04_1k.gltf": "b3a3bc3e97da75844999c4da07b7104b6c023f729a7c045979929b9504184339",
+          "potted_plant_04.bin": "158c1d27503d4845eb3573f00c01ae3f4f77f1d6ca8754c67bf1762745946f7f",
+          "textures/potted_plant_04_nor_gl_1k.jpg": "66e4627f6691a2d8104a6c53a39b41daddbd5bad8103e73f372c39166a3dcb07",
+          "textures/potted_plant_04_arm_1k.jpg": "7f3288345570ef700c851ea382ed267490ffc8c901ccc31f2ec5507e4d098e48",
+          "textures/potted_plant_04_diff_1k.jpg": "8693a971557fbafb12a24a2e23c1a04ab6b04ecdc4d26808c5ad3516a4971f24"
+        },
+        "scale_applied": 1.420786,
+        "triangles": 8929
+      },
+      {
+        "node_name": "PROP_trash_can",
+        "asset_id": "metal_trash_can",
+        "provider": "polyhaven",
+        "res": "1k",
+        "license": "CC0-1.0",
+        "files_sha256": {
+          "metal_trash_can_1k.gltf": "ccdc55ecfe43db2174c9257891e92551882a874564bb9a7908cafc5268b46c0c",
+          "textures/metal_trash_can_diff_1k.jpg": "920c895a31b1cd2c000123c0592c70c33d46562752987da98070e7e0eebb662f",
+          "textures/metal_trash_can_rust_diff_1k.jpg": "51c44248305b111d978f7e0cbfe4a71ab7f49549968ce37c54b635d74c2cfba1",
+          "textures/metal_trash_can_arm_1k.jpg": "b23dcdb2ed40c1c6cfbd2d2779c6f075025b7269bfbbed2a70c6bdb7167e47fb",
+          "textures/metal_trash_can_rust_nor_gl_1k.jpg": "a5497588e00e5e56db72e701457fc8a46d3a1fa7d9dd7bf9d79e02cada09e84b",
+          "textures/metal_trash_can_nor_gl_1k.jpg": "b977f17aa9d4718ffc91a62868b7171b4479578b8cffd1d32001d92552af81a4",
+          "metal_trash_can.bin": "a9b9f526b655bef865933335f2cfc8c8f0bd1a35fda05b290a93e3061f2b6c8a",
+          "textures/metal_trash_can_rust_arm_1k.jpg": "31a6269e98a3a8b2a2d6db8f58724e0151d5312b5137e6d59b5a2ba873989159"
+        },
+        "scale_applied": 0.617986,
+        "triangles": 13960
+      }
+    ]
+  }
+}

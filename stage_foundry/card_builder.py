@@ -20,11 +20,9 @@ from typing import Any
 from .archetypes import resolve_archetype
 from .glb_inspector import ensure_bundle_glb, inspect_glb_hierarchy
 from .indexer import MAX_CARD_BYTES, SCENE_CARD_SCHEMA, validate_scene_card
-from .primitives import strict_json_loads
+from .primitives import ALLOWED_SCENE_TRACKS, strict_json_loads
 
-# ==============================================================================
 # §0 受控规则表
-# ==============================================================================
 
 STAGE_ID_RE = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
 
@@ -229,9 +227,13 @@ def build_scene_card(
                 "rot_y_deg": sc["rot_y_deg"],
             })
 
+    scene_track = str(existing.get("scene_track") or base_tpl.get("scene_track") or "procedural_mutable")
+    if scene_track not in ALLOWED_SCENE_TRACKS:
+        raise ValueError(f"{stage_id}: scene_track={scene_track!r} 不在 {sorted(ALLOWED_SCENE_TRACKS)}")
     card: dict[str, Any] = {
         "schema_version": SCENE_CARD_SCHEMA,
         "stage_id": stage_id,
+        "scene_track": scene_track,
         "title": str(existing.get("title") or base_tpl.get("title") or stage_id),
         "archetype": eff_arch,
         "unit_scale_m": 1.0,

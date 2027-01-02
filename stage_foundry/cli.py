@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from ._cli_assets import register_asset_parsers
 from ._cli_lint import (
     BUILTIN_PROBE_SCRIPT,
     ENV_VMD_STUDIO_REPO,
@@ -136,8 +137,10 @@ def main(argv: list[str] | None = None) -> int:
     p_prev.add_argument("--port", type=int, default=8765)
     p_prev.add_argument("--three-url", default=None)
 
+    asset_dispatch = register_asset_parsers(sub, _default_root)
     args = ap.parse_args(argv)
     dispatch = {
+        **asset_dispatch,
         "index": _cmd_index,
         "list": _cmd_list,
         "archetypes": _cmd_archetypes,

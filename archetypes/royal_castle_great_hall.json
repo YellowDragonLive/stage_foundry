@@ -1,0 +1,196 @@
+{
+  "schema_version": "vmd_stage_archetype.v1",
+  "archetype_id": "royal_castle_great_hall",
+  "extends": "_base_enclosed",
+  "title": "室内王室白金大理石宫殿与王座厅原型 (Royal White Marble & Gold Palace Hall)",
+  "unit_scale_m": 1.0,
+  "topology": "enclosed_room",
+  "deck_radius_m": 3.6,
+  "luma_band": "mid-bright",
+  "seasons": ["any"],
+  "mood_tags": ["castle", "palace", "marble", "gold", "throne", "ballroom", "royal", "indoor", "waltz", "banquet", "ceremonial"],
+  "anchors": ["calacatta_marble_floor", "marble_gold_pedestals", "gilded_corinthian_colonnade", "royal_throne_baldachin", "carrara_gold_fireplace", "crystal_chandeliers"],
+  "recommended_aspects": ["16:9", "21:9", "9:16"],
+  "spatial_envelope": {
+    "enclosure": "enclosed",
+    "nav_bounds_m": [[-4.4, 0.0, -6.4], [4.4, 10.0, 6.4]],
+    "camera_envelope": {
+      "center_yaw_deg": 0.0,
+      "yaw_bounds_deg": [-68.0, 68.0],
+      "min_dist_m": 1.25,
+      "max_dist_m": 10.2
+    }
+  },
+  "floor_zone": {
+    "shape": "disc",
+    "center_xz_m": [0.0, 0.0],
+    "radius_m": 3.6,
+    "elevation_m": 0.0
+  },
+  "atmosphere": {
+    "lighting_profile": "warm_sunbeam",
+    "background_hex": "#d9d0c1",
+    "fog_color_hex": "#e2d9ca",
+    "fog_density": 0.0020
+  },
+  "props": [
+    {
+      "node_name": "PROP_royal_throne_01",
+      "role": "royal_throne",
+      "pivot_m": [0.0, 0.42, -5.85],
+      "mount": {
+        "mount_id": "MOUNT_throne_01",
+        "kind": "chair",
+        "ergo_profile": [0.84, 0.96],
+        "seat_pos_m": [0.0, 0.9, -5.77],
+        "seat_height_m": 0.9,
+        "forward_vec": [0.0, 0.0, 1.0]
+      }
+    },
+    {
+      "node_name": "PROP_velvet_chair_L",
+      "role": "primary_seat",
+      "pivot_m": [-1.85, 0.0, -0.45],
+      "mount": {
+        "mount_id": "MOUNT_velvet_chair_L",
+        "kind": "chair",
+        "ergo_profile": "standard_chair",
+        "seat_pos_m": [-1.8337, 0.47, -0.4135],
+        "seat_height_m": 0.47,
+        "forward_vec": [0.4067, 0.0, 0.9135]
+      }
+    },
+    {
+      "node_name": "PROP_velvet_chair_R",
+      "role": "secondary_seat",
+      "pivot_m": [1.85, 0.0, -0.45],
+      "mount": {
+        "mount_id": "MOUNT_velvet_chair_R",
+        "kind": "chair",
+        "ergo_profile": "standard_chair",
+        "seat_pos_m": [1.8337, 0.47, -0.4135],
+        "seat_height_m": 0.47,
+        "forward_vec": [-0.4067, 0.0, 0.9135]
+      }
+    },
+    {
+      "node_name": "PROP_banquet_table_L",
+      "role": "banquet_table",
+      "pivot_m": [-2.95, 0.0, 1.15]
+    },
+    {
+      "node_name": "PROP_banquet_table_R",
+      "role": "banquet_table",
+      "pivot_m": [2.95, 0.0, 1.15]
+    },
+    {
+      "node_name": "PROP_royal_lectern_01",
+      "role": "decree_lectern",
+      "pivot_m": [-1.55, 0.42, -4.85]
+    },
+    {
+      "node_name": "PROP_knight_armor_L",
+      "role": "royal_guard",
+      "pivot_m": [-3.55, 0.42, -5.75]
+    },
+    {
+      "node_name": "PROP_knight_armor_R",
+      "role": "royal_guard",
+      "pivot_m": [3.55, 0.42, -5.75]
+    },
+    {
+      "node_name": "PROP_candelabra_tall_L",
+      "role": "accent_light",
+      "pivot_m": [-2.5, 0.42, -4.7]
+    },
+    {
+      "node_name": "PROP_candelabra_tall_R",
+      "role": "accent_light",
+      "pivot_m": [2.5, 0.42, -4.7]
+    },
+    {
+      "node_name": "PROP_marble_pedestal_L",
+      "role": "marble_pedestal",
+      "pivot_m": [-3.35, 0.0, -2.75]
+    },
+    {
+      "node_name": "PROP_marble_pedestal_R",
+      "role": "marble_pedestal",
+      "pivot_m": [3.35, 0.0, -2.75]
+    },
+    {
+      "node_name": "PROP_rose_urn_center_R",
+      "role": "palace_decor",
+      "pivot_m": [3.55, 0.0, -1.55]
+    }
+  ],
+  "screens": [],
+  "default_mode": "ballroom_waltz",
+  "modes": {
+    "ballroom_waltz": {
+      "label": "白金大理石·华尔兹净台",
+      "theme": "sunlit_ivory_ballroom",
+      "hide_props": [
+        "PROP_velvet_chair_L",
+        "PROP_velvet_chair_R",
+        "PROP_banquet_table_L",
+        "PROP_banquet_table_R",
+        "PROP_royal_lectern_01"
+      ],
+      "prop_transforms": {}
+    },
+    "throne_audience": {
+      "label": "白玉金顶·王座朝觐",
+      "theme": "sunlit_ivory_ballroom",
+      "hide_props": [
+        "PROP_velvet_chair_L",
+        "PROP_velvet_chair_R",
+        "PROP_banquet_table_L",
+        "PROP_banquet_table_R"
+      ],
+      "prop_transforms": {}
+    },
+    "salon_parley": {
+      "label": "星辉水晶·双人对谈",
+      "theme": "starlight_crystal_waltz",
+      "hide_props": [
+        "PROP_banquet_table_L",
+        "PROP_banquet_table_R",
+        "PROP_royal_lectern_01"
+      ],
+      "prop_transforms": {}
+    },
+    "royal_banquet": {
+      "label": "玫瑰金辉·王室晚宴",
+      "theme": "rose_coronation_gala",
+      "hide_props": [
+        "PROP_velvet_chair_L",
+        "PROP_velvet_chair_R",
+        "PROP_royal_lectern_01"
+      ],
+      "prop_transforms": {}
+    },
+    "royal_decree": {
+      "label": "加冕敕令·御前宣讲",
+      "theme": "rose_coronation_gala",
+      "hide_props": [
+        "PROP_velvet_chair_L",
+        "PROP_velvet_chair_R",
+        "PROP_banquet_table_L",
+        "PROP_banquet_table_R"
+      ],
+      "prop_transforms": {
+        "PROP_royal_lectern_01": {
+          "offset_m": [0.8, -0.42, 3.85],
+          "rot_y_deg": -6.0,
+          "scale": 1.0
+        }
+      }
+    },
+    "default": {
+      "label": "全要素巡检",
+      "hide_props": [],
+      "prop_transforms": {}
+    }
+  }
+}

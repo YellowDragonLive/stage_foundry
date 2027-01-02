@@ -30,6 +30,7 @@ ALLOWED_ENCLOSURES = frozenset({"enclosed", "semi_open", "open_air"})
 ALLOWED_FLOOR_SHAPES = frozenset({"disc", "rect"})
 ALLOWED_MOUNT_KINDS = frozenset({"chair", "standing", "podium", "ledge"})
 ALLOWED_SCREEN_KINDS = frozenset({"flat_rect", "curved_arc"})
+ALLOWED_SCENE_TRACKS = frozenset({"procedural_mutable", "curated_static"})
 FORBIDDEN_STRUCTURAL_NODES = frozenset({"scene", "root", "floor", "ground", "camera", "light"})
 
 BUILTIN_ERGO_PROFILES: dict[str, tuple[float, float] | None] = {
@@ -96,6 +97,8 @@ def validate_glb_header(glb_path: Path, *, ctx: str) -> int:
 
 def validate_physical_primitives(data: dict[str, Any], *, ctx: str, check_prop_refs: bool = True) -> None:
     """校验 4 大正交物理原语（unit_scale_m=1.0 / spatial_envelope / floor_zone / props / screens+modes）。"""
+    if "scene_track" in data and (not isinstance(data["scene_track"], str) or data["scene_track"] not in ALLOWED_SCENE_TRACKS):
+        raise ValueError(f"{ctx}: scene_track={data['scene_track']!r} 须属于 {sorted(ALLOWED_SCENE_TRACKS)}")
     u = data.get("unit_scale_m")
     if not is_finite_num(u) or not math.isclose(float(u), 1.0, abs_tol=1e-6):
         raise ValueError(f"{ctx}: unit_scale_m 必须严格为数值 1.0（真米制），实际为 {u!r}")
