@@ -1,0 +1,85 @@
+{
+  "schema_version": "vmd_stage_archetype.v1",
+  "archetype_id": "oriental_courtyard_teahouse",
+  "extends": "_base_semi_open",
+  "title": "东方茶寮半包围青石庭原型 (Oriental Courtyard Teahouse)",
+  "deck_radius_m": 3.2,
+  "mood_tags": ["courtyard", "teahouse", "bamboo", "oriental", "talk", "dance"],
+  "anchors": ["bluestone_dais", "armchair", "tea_table", "folding_screen"],
+  "props": [
+    {
+      "node_name": "PROP_armchair_01",
+      "role": "primary_seat",
+      "pivot_m": [0.98, 0.0, 0.45],
+      "mount": {
+        "mount_id": "MOUNT_chair_01",
+        "kind": "chair",
+        "ergo_profile": "standard_chair",
+        "seat_pos_m": [0.97, 0.47, 0.47],
+        "seat_height_m": 0.47,
+        "forward_vec": [-0.515, 0.0, 0.857]
+      }
+    },
+    {
+      "node_name": "PROP_tea_table_01",
+      "role": "side_table",
+      "pivot_m": [-0.96, 0.0, 0.37]
+    },
+    {
+      "node_name": "PROP_screen_panels_01",
+      "role": "backdrop_prop",
+      "pivot_m": [0.84, 0.0, -1.02]
+    },
+    {
+      "node_name": "PROP_floor_lantern_L",
+      "role": "accent_light",
+      "pivot_m": [-1.25, 0.0, -0.92]
+    },
+    {
+      "node_name": "PROP_floor_lantern_R",
+      "role": "accent_light",
+      "pivot_m": [1.25, 0.0, -0.92]
+    }
+  ],
+  "default_mode": "seated_chat",
+  "modes": {
+    "seated_chat": {
+      "label": "坐姿茶叙",
+      "hide_props": [],
+      "prop_transforms": {}
+    },
+    "tea_side_table": {
+      "label": "近侧茶案",
+      "hide_props": [],
+      "prop_transforms": {
+        "PROP_tea_table_01": {
+          "offset_m": [1.38, 0.0, -0.18],
+          "rot_y_deg": -18.0,
+          "scale": 1.0
+        }
+      }
+    },
+    "stand_lecture": {
+      "label": "站姿开讲",
+      "hide_props": ["PROP_armchair_01", "PROP_tea_table_01"],
+      "prop_transforms": {
+        "PROP_screen_panels_01": {
+          "offset_m": [0.3, 0.0, -0.35],
+          "rot_y_deg": 0.0,
+          "scale": 1.0
+        }
+      }
+    },
+    "dance_clear": {
+      "label": "净台独舞",
+      "hide_props": [
+        "PROP_armchair_01",
+        "PROP_tea_table_01",
+        "PROP_screen_panels_01",
+        "PROP_floor_lantern_L",
+        "PROP_floor_lantern_R"
+      ],
+      "prop_transforms": {}
+    }
+  }
+}

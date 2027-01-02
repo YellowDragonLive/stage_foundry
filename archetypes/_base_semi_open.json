@@ -1,0 +1,54 @@
+{
+  "schema_version": "vmd_stage_archetype.v1",
+  "archetype_id": "_base_semi_open",
+  "title": "半包围庭院/弧幕空间基础母版 (Base Semi-Open Courtyard)",
+  "abstract": true,
+  "unit_scale_m": 1.0,
+  "topology": "semi_arc_200",
+  "luma_band": "mid",
+  "seasons": ["any"],
+  "recommended_aspects": ["16:9", "9:16", "21:9"],
+  "spatial_envelope": {
+    "enclosure": "semi_open",
+    "nav_bounds_m": [[-4.6, 0.0, -4.6], [4.6, 4.2, 4.6]],
+    "camera_envelope": {
+      "center_yaw_deg": 0.0,
+      "yaw_bounds_deg": [-48.0, 48.0],
+      "min_dist_m": 1.12,
+      "max_dist_m": 7.6
+    }
+  },
+  "floor_zone": {
+    "shape": "disc",
+    "center_xz_m": [0.0, 0.0],
+    "radius_m": 3.2,
+    "elevation_m": 0.0
+  },
+  "atmosphere": {
+    "lighting_profile": "jade_bamboo",
+    "background_hex": "#0d1e1b",
+    "fog_color_hex": "#0d1e1b",
+    "fog_density": 0.0062
+  },
+  "props": [],
+  "screens": [
+    {
+      "screen_id": "SCREEN_curved_main",
+      "kind": "curved_arc",
+      "width_m": 16.0,
+      "height_m": 5.92,
+      "center_pos_m": [0.0, 1.2, 0.0],
+      "rot_y_deg": 0.0,
+      "curve_radius_m": 5.44,
+      "curve_arc_deg": 200.0
+    }
+  ],
+  "default_mode": "default",
+  "modes": {
+    "default": {
+      "label": "默认布局",
+      "hide_props": [],
+      "prop_transforms": {}
+    }
+  }
+}

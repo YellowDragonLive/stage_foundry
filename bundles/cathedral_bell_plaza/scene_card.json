@@ -1,0 +1,185 @@
+{
+  "schema_version": "vmd_scene_card.v1",
+  "stage_id": "cathedral_bell_plaza",
+  "title": "哥特钟楼石阶广场 · 飞扶壁钟楼与高台石阶净台 (GOTHIC BELL TOWER CATHEDRAL PLAZA)",
+  "archetype": "church_plaza_open",
+  "unit_scale_m": 1.0,
+  "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+  ],
+  "supports_timelapse": false,
+  "mood_tags": [
+    "cathedral",
+    "bell_tower",
+    "plaza",
+    "outdoor",
+    "ceremonial",
+    "epic",
+    "twilight"
+  ],
+  "luma_band": "mid",
+  "anchors": [
+    "raised_stone_dais",
+    "stone_bench",
+    "cathedral_steps",
+    "gothic_bell_tower",
+    "flying_buttress",
+    "rose_window"
+  ],
+  "topology": "arena_360",
+  "deck_radius_m": 4.5,
+  "recommended_aspects": [
+    "21:9",
+    "16:9",
+    "9:16"
+  ],
+  "themes": [
+    "daylight_bell_square",
+    "amber_vesper_bell",
+    "moonlit_cathedral_blue"
+  ],
+  "default_theme": "amber_vesper_bell",
+  "entry_mjs": "stage.mjs",
+  "entry_glb": "stage.glb",
+  "glb_sha256": "f62ccad522447382ed9c199a0c31e49356ecf984bff78b297d5fe16cdf6dda1c",
+  "glb_triangles": 4196,
+  "source": "stage_foundry/bundles/cathedral_bell_plaza/stage.glb",
+  "spatial_envelope": {
+    "enclosure": "open_air",
+    "nav_bounds_m": [
+      [
+        -6.0,
+        0.0,
+        -6.0
+      ],
+      [
+        6.0,
+        5.0,
+        6.0
+      ]
+    ],
+    "camera_envelope": {
+      "center_yaw_deg": 0.0,
+      "yaw_bounds_deg": [
+        -180.0,
+        180.0
+      ],
+      "min_dist_m": 1.3,
+      "max_dist_m": 12.0
+    }
+  },
+  "floor_zone": {
+    "shape": "disc",
+    "center_xz_m": [
+      0.0,
+      0.0
+    ],
+    "radius_m": 4.5,
+    "elevation_m": 0.32
+  },
+  "atmosphere": {
+    "lighting_profile": "moonlit_night",
+    "background_hex": "#0c1526",
+    "fog_color_hex": "#141f36",
+    "fog_density": 0.0012
+  },
+  "props": [
+    {
+      "node_name": "PROP_stone_bench_01",
+      "role": "plaza_seat",
+      "pivot_m": [
+        1.65,
+        0.32,
+        -0.55
+      ],
+      "aabb_min_m": [
+        1.0327,
+        0.32,
+        -1.0392
+      ],
+      "aabb_max_m": [
+        2.2673,
+        0.78,
+        -0.0608
+      ],
+      "mount": {
+        "mount_id": "MOUNT_stone_bench_01",
+        "kind": "chair",
+        "ergo_profile": "standard_chair",
+        "seat_pos_m": [
+          1.65,
+          0.78,
+          -0.55
+        ],
+        "seat_height_m": 0.78,
+        "forward_vec": [
+          -0.5,
+          0.0,
+          0.866
+        ]
+      }
+    },
+    {
+      "node_name": "PROP_brazier_L",
+      "role": "prop",
+      "pivot_m": [
+        -4.05,
+        0.08,
+        3.55
+      ],
+      "aabb_min_m": [
+        -4.39,
+        0.08,
+        3.21
+      ],
+      "aabb_max_m": [
+        -3.71,
+        1.46,
+        3.89
+      ]
+    },
+    {
+      "node_name": "PROP_brazier_R",
+      "role": "prop",
+      "pivot_m": [
+        4.05,
+        0.08,
+        3.55
+      ],
+      "aabb_min_m": [
+        3.71,
+        0.08,
+        3.21
+      ],
+      "aabb_max_m": [
+        4.39,
+        1.46,
+        3.89
+      ]
+    }
+  ],
+  "screens": [],
+  "default_mode": "plaza_dance",
+  "modes": {
+    "default": {
+      "label": "全景开放",
+      "hide_props": [],
+      "prop_transforms": {}
+    },
+    "plaza_dance": {
+      "label": "广场净台演出",
+      "hide_props": [
+        "PROP_stone_bench_01"
+      ],
+      "prop_transforms": {}
+    },
+    "plaza_rest": {
+      "label": "石阶长椅小憩",
+      "hide_props": [],
+      "prop_transforms": {}
+    }
+  }
+}

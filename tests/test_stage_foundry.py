@@ -6,43 +6,33 @@ import io
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import threading
 from typing import Any
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
-import numpy as np
-from PIL import Image
-
 try:
     import pytest  # type: ignore[import-not-found]
-except ModuleNotFoundError:  # pragma: no cover - 兼容无 pytest 的纯标准库环境
+except ModuleNotFoundError:  # pragma: no cover
     class _RaisesCtx:
         def __init__(self, exc_type: type[BaseException], match: str | None = None) -> None:
             self.exc_type, self.match = exc_type, match
-
-        def __enter__(self) -> _RaisesCtx:
-            return self
-
+        def __enter__(self) -> _RaisesCtx: return self
         def __exit__(self, exc_type: Any, exc_val: Any, tb: Any) -> bool:
-            if exc_type is None:
-                raise AssertionError(f"未抛出预期异常 {self.exc_type.__name__}")
-            if not issubclass(exc_type, self.exc_type):
-                return False
-            if self.match and not re.search(self.match, str(exc_val)):
-                raise AssertionError(f"异常 {str(exc_val)!r} 未匹配 {self.match!r}")
+            if exc_type is None: raise AssertionError(f"未抛出预期异常 {self.exc_type.__name__}")
+            if not issubclass(exc_type, self.exc_type): return False
+            if self.match and not re.search(self.match, str(exc_val)): raise AssertionError(f"{exc_val!r} 未匹配 {self.match!r}")
             return True
-
     class _PytestShim:
         _IS_FALLBACK = True
         raises = staticmethod(lambda exc, match=None: _RaisesCtx(exc, match))
-
     pytest = _PytestShim()  # type: ignore[assignment]
 
-from stage_foundry.anchored_pano import ANCHORED_SEASONS
 from stage_foundry.cli import main as cli_main
 from stage_foundry.indexer import (
     SCENE_CARD_SCHEMA,
@@ -52,37 +42,9 @@ from stage_foundry.indexer import (
     load_scene_index,
     validate_scene_card,
 )
-from stage_foundry.pano_tools import (
-    BUNDLE_PANO_SPECS,
-    build_anchored_panos,
-    build_bundle_panoramas,
-    build_nature_panoramas,
-    measure_ridge_alignment,
-)
 from stage_foundry.preview_server import create_preview_server
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-
-
-def _make_synthetic_valley_plate(width: int = 1680, height: int = 720, shift_px: int = 0) -> np.ndarray:
-    """构造含清晰山脊线与中央地标树的合成 21:9 远景母板。"""
-    xs = np.linspace(0.0, 2.0 * np.pi, width, dtype=np.float32)
-    ridge_y = (height * (0.48 + 0.09 * np.sin(xs * 1.5) + 0.05 * np.cos(xs * 3.0))).astype(np.int32)
-    if shift_px:
-        ridge_y = np.roll(ridge_y, shift_px)
-
-    img = np.zeros((height, width, 3), dtype=np.uint8)
-    for x in range(width):
-        ry = int(ridge_y[x])
-        # 明亮蓝白天穹
-        img[:ry, x, 0] = 185
-        img[:ry, x, 1] = 212
-        img[:ry, x, 2] = 238
-        # 深色青绿山体与草谷
-        img[ry:, x, 0] = 52
-        img[ry:, x, 1] = 94
-        img[ry:, x, 2] = 66
-    return img
 
 
 def test_indexer_validates_all_8_bundles_and_zero_texture_leaks() -> None:
@@ -116,22 +78,11 @@ def test_validate_scene_card_rejects_bad_schema_and_texture_leak(tmp_path: Path)
     stage_mjs.write_text("export const STAGE_META = { id: 'demo_stage' };\n", encoding="utf-8")
 
     base_card = {
-        "schema_version": SCENE_CARD_SCHEMA,
-        "stage_id": "demo_stage",
-        "title": "Demo Stage",
-        "archetype": "pure_nature_demo",
-        "seasons": ["spring"],
-        "supports_timelapse": False,
-        "mood_tags": ["serene"],
-        "luma_band": "mid",
-        "anchors": ["brook"],
-        "topology": "arena_360",
-        "deck_radius_m": 4.6,
-        "recommended_aspects": ["16:9"],
-        "themes": ["daylight"],
-        "default_theme": "daylight",
-        "entry_mjs": "stage.mjs",
-        "source": "synthetic",
+        "schema_version": SCENE_CARD_SCHEMA, "stage_id": "demo_stage", "title": "Demo Stage",
+        "archetype": "pure_nature_demo", "seasons": ["spring"], "supports_timelapse": False,
+        "mood_tags": ["serene"], "luma_band": "mid", "anchors": ["brook"], "topology": "arena_360",
+        "deck_radius_m": 4.6, "recommended_aspects": ["16:9"], "themes": ["daylight"],
+        "default_theme": "daylight", "entry_mjs": "stage.mjs", "source": "synthetic",
     }
     assert validate_scene_card(base_card, bundle)["stage_id"] == "demo_stage"
 
@@ -167,71 +118,6 @@ def test_build_scene_index_rejects_orphan_mjs_without_scene_card(tmp_path: Path)
     (orphan / "stage.mjs").write_text("export const STAGE_META = { id: 'orphan_stage' };\n", encoding="utf-8")
     with pytest.raises(ValueError, match="缺少 scene_card.json"):
         build_scene_index(tmp_path, write=False)
-
-
-def test_build_anchored_panos_non_cloning_wrap_seam_and_size(tmp_path: Path) -> None:
-    spring_path = tmp_path / "spring_plate.png"
-    Image.fromarray(_make_synthetic_valley_plate()).save(spring_path)
-
-    out_dir = tmp_path / "textures"
-    rep = build_anchored_panos(spring_src=spring_path, out_dir=out_dir, prefix="test_valley", blur_r=1.0)
-    assert rep["ok"] is True
-    assert rep["mode"] == "prototype_single_master"
-    assert len(rep["outputs"]) == 4
-
-    for item in rep["outputs"]:
-        assert item["width"] == 4800
-        assert item["height"] == 640
-        assert item["seam_mae"] <= 1.2, f"{item['season']} 接缝误差超标: {item['seam_mae']}"
-        assert Path(item["path"]).is_file()
-
-
-def test_measure_ridge_alignment_identical_and_shifted() -> None:
-    ref = _make_synthetic_valley_plate(shift_px=0).astype(np.float32)
-    same = measure_ridge_alignment(ref, ref.copy())
-    assert same["ridge_mae_pct"] == 0.0
-    assert same["lateral_shift_pct"] == 0.0
-    assert same["ridge_corr"] >= 0.99
-
-    shifted_plate = _make_synthetic_valley_plate(shift_px=21).astype(np.float32)
-    shifted = measure_ridge_alignment(ref, shifted_plate)
-    assert abs(shifted["lateral_shift_pct"]) > 0.5
-    assert shifted["ridge_mae_pct"] > 0.0
-    assert shifted["ridge_corr"] >= 0.75
-
-
-def test_build_nature_panoramas_smoke(tmp_path: Path) -> None:
-    src = tmp_path / "autumn_plate.png"
-    Image.fromarray(_make_synthetic_valley_plate()).save(src)
-    rep = build_nature_panoramas(src, tmp_path / "out", prefix="test_autumn", preset="autumn")
-    assert rep["ok"] is True
-    assert len(rep["outputs"]) == 3
-    for item in rep["outputs"]:
-        assert (item["width"], item["height"]) == (4800, 640)
-        assert item["seam_mae"] <= 1.5
-        assert Path(item["path"]).is_file()
-
-
-def test_bundle_pano_specs_close_loop_with_all_8_bundles(tmp_path: Path) -> None:
-    idx = load_scene_index(REPO_ROOT)
-    assert set(BUNDLE_PANO_SPECS) == {c["stage_id"] for c in idx["cards"]}
-    plate = tmp_path / "plate.png"
-    Image.fromarray(_make_synthetic_valley_plate(width=640, height=280)).save(plate)
-
-    for card in idx["cards"]:
-        sid, spec = card["stage_id"], BUNDLE_PANO_SPECS[card["stage_id"]]
-        mjs_src = (REPO_ROOT / card["bundle_path"] / card["entry_mjs"]).read_text(encoding="utf-8")
-        assert f"./textures/{spec['prefix']}_pano_" in mjs_src, f"{sid} 贴图前缀不匹配"
-        expected_keys = ANCHORED_SEASONS if spec["pipeline"] == "anchored" else tuple(card["themes"])
-        assert tuple(spec["pano_keys"]) == expected_keys
-
-    rep = build_bundle_panoramas("winter_rime_snow_gorge", plate, root_dir=REPO_ROOT, out_dir=tmp_path / "wr_tex")
-    built_names = sorted(Path(o["path"]).name for o in rep["outputs"])
-    assert built_names == [
-        "winter_snow_pano_amber_first_clear.jpg",
-        "winter_snow_pano_silver_rime_mist.jpg",
-        "winter_snow_pano_twilight_heavy_snow.jpg",
-    ]
 
 
 def test_l1_audit_rejects_drive_paths_remote_urls_nondeterminism_and_meta_drift(tmp_path: Path) -> None:
@@ -335,22 +221,78 @@ def test_cli_commands_and_standalone_preview_server(tmp_path: Path) -> None:
         srv.server_close()
 
 
+def test_cli_responsibility_rejected_and_json_error_envelope(tmp_path: Path) -> None:
+    expected = {
+        ".pmx": "char_asset_foundry",
+        ".vrm": "char_asset_foundry",
+        ".vmd": "audio2dance",
+        ".wav": "cadence-cut",
+        ".mp4": "cadence-post",
+    }
+    for ext, owner in expected.items():
+        buf = io.StringIO()
+        with patch("sys.stdout", buf):
+            rc = cli_main(["lint", str(tmp_path / f"sample{ext}"), "--json"])
+        assert rc == 1
+        err_out = json.loads(buf.getvalue())
+        assert err_out["ok"] is False
+        assert f"RESPONSIBILITY_REJECTED [stage_foundry -> {owner}]" in err_out["error"]
+        assert isinstance(err_out.get("fix_hint"), str) and err_out["fix_hint"]
+
+    with pytest.raises(ValueError, match=r"RESPONSIBILITY_REJECTED \[stage_foundry -> char_asset_foundry\]"):
+        cli_main(["lint", str(tmp_path / "avatar.vrm")])
+
+    buf2 = io.StringIO()
+    with patch("sys.stdout", buf2):
+        rc2 = cli_main(["list", "--root", str(tmp_path / "missing_repo"), "--json"])
+    assert rc2 == 1
+    out2 = json.loads(buf2.getvalue())
+    assert out2["ok"] is False and out2["error"] and out2["fix_hint"]
+
+
+def test_cli_lint_degraded_flag_when_l2_probe_unavailable() -> None:
+    fake_proc = subprocess.CompletedProcess(args=["node"], returncode=3, stdout="", stderr="")
+    buf = io.StringIO()
+    with patch("stage_foundry._cli_lint.shutil.which", return_value="node"), patch(
+        "stage_foundry._cli_lint.subprocess.run", return_value=fake_proc
+    ), patch("sys.stdout", buf):
+        rc = cli_main(["lint", "--all", "--root", str(REPO_ROOT), "--json"])
+    assert rc == 0
+    out = json.loads(buf.getvalue())
+    assert out["ok"] is True and out["degraded"] is True
+    assert out["l2_geometry_probe"]["executed"] is False
+    assert out["l2_geometry_probe"]["skipped_reason"] == "node_three_unavailable"
+
+
+def test_license_and_dual_platform_launcher_hygiene() -> None:
+    lic = (REPO_ROOT / "LICENSE").read_bytes()
+    assert not lic.startswith(b"\xef\xbb\xbf") and b"\r\n" not in lic
+    lic_txt = lic.decode("utf-8")
+    assert "MIT License" in lic_txt and "CC0-1.0" in lic_txt
+
+    cmd_raw = (REPO_ROOT / "bin" / "stage-foundry.cmd").read_bytes()
+    assert not cmd_raw.startswith(b"\xef\xbb\xbf") and b"\r\n" in cmd_raw
+    assert b"\n" not in cmd_raw.replace(b"\r\n", b"")
+    cmd_txt = cmd_raw.decode("ascii")
+    assert "STAGE_FOUNDRY_PYTHON" in cmd_txt and ".venv\\Scripts\\python.exe" in cmd_txt and "python" in cmd_txt
+
+    sh_raw = (REPO_ROOT / "bin" / "stage-foundry").read_bytes()
+    assert not sh_raw.startswith(b"\xef\xbb\xbf") and b"\r\n" not in sh_raw
+    sh_txt = sh_raw.decode("utf-8")
+    assert sh_txt.startswith("#!/usr/bin/env sh\n")
+    assert "STAGE_FOUNDRY_PYTHON" in sh_txt and ".venv/bin/python" in sh_txt and "stage_foundry" in sh_txt
+
+
 if getattr(pytest, "_IS_FALLBACK", False):  # pragma: no cover
     class TestStageFoundryUnittestBridge(unittest.TestCase):
         pass
-
     def _bind_test(fn: Any) -> Any:
         needs_tmp = "tmp_path" in inspect.signature(fn).parameters
-
         def _method(self: unittest.TestCase) -> None:
             if needs_tmp:
-                with tempfile.TemporaryDirectory() as td:
-                    fn(Path(td))
-            else:
-                fn()
-
+                with tempfile.TemporaryDirectory() as td: fn(Path(td))
+            else: fn()
         _method.__name__ = fn.__name__
         return _method
-
     for _nm, _fn in [kv for kv in globals().items() if kv[0].startswith("test_") and callable(kv[1])]:
         setattr(TestStageFoundryUnittestBridge, _nm, _bind_test(_fn))

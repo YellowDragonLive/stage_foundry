@@ -1,0 +1,48 @@
+{
+  "schema_version": "vmd_stage_archetype.v1",
+  "archetype_id": "tatami_low_teahouse",
+  "extends": "_base_enclosed",
+  "title": "和风榻榻米矮席茶室原型 (Tatami Floor Cushion Room)",
+  "deck_radius_m": 2.2,
+  "mood_tags": ["tatami", "cushion", "teahouse", "intimate", "indoor"],
+  "anchors": ["tatami_mat", "zaisu_cushion", "chabudai_low_table"],
+  "floor_zone": {
+    "shape": "rect",
+    "center_xz_m": [0.0, 0.0],
+    "size_xz_m": [4.4, 3.8],
+    "elevation_m": 0.0
+  },
+  "props": [
+    {
+      "node_name": "PROP_floor_cushion_01",
+      "role": "primary_seat",
+      "pivot_m": [0.0, 0.0, -0.35],
+      "mount": {
+        "mount_id": "MOUNT_cushion_01",
+        "kind": "chair",
+        "ergo_profile": "floor_cushion",
+        "seat_pos_m": [0.0, 0.08, -0.35],
+        "seat_height_m": 0.08,
+        "forward_vec": [0.0, 0.0, 1.0]
+      }
+    },
+    {
+      "node_name": "PROP_low_chabudai_01",
+      "role": "low_table",
+      "pivot_m": [-0.82, 0.0, 0.25]
+    }
+  ],
+  "default_mode": "kneel_tea",
+  "modes": {
+    "kneel_tea": {
+      "label": "盘腿/正坐茶席",
+      "hide_props": [],
+      "prop_transforms": {}
+    },
+    "clear_tatami": {
+      "label": "净席空室",
+      "hide_props": ["PROP_floor_cushion_01", "PROP_low_chabudai_01"],
+      "prop_transforms": {}
+    }
+  }
+}

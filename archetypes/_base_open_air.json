@@ -1,0 +1,43 @@
+{
+  "schema_version": "vmd_stage_archetype.v1",
+  "archetype_id": "_base_open_air",
+  "title": "室外全开放自然/广场基础母版 (Base Open-Air Horizon)",
+  "abstract": true,
+  "unit_scale_m": 1.0,
+  "topology": "arena_360",
+  "luma_band": "mid-bright",
+  "seasons": ["spring", "summer", "autumn", "winter"],
+  "recommended_aspects": ["21:9", "16:9", "9:16"],
+  "spatial_envelope": {
+    "enclosure": "open_air",
+    "nav_bounds_m": [[-6.0, 0.0, -6.0], [6.0, 5.0, 6.0]],
+    "camera_envelope": {
+      "center_yaw_deg": 0.0,
+      "yaw_bounds_deg": [-180.0, 180.0],
+      "min_dist_m": 1.3,
+      "max_dist_m": 12.0
+    }
+  },
+  "floor_zone": {
+    "shape": "disc",
+    "center_xz_m": [0.0, 0.0],
+    "radius_m": 4.6,
+    "elevation_m": 0.0
+  },
+  "atmosphere": {
+    "lighting_profile": "natural_daylight",
+    "background_hex": "#182430",
+    "fog_color_hex": "#182430",
+    "fog_density": 0.0018
+  },
+  "props": [],
+  "screens": [],
+  "default_mode": "default",
+  "modes": {
+    "default": {
+      "label": "全景开放",
+      "hide_props": [],
+      "prop_transforms": {}
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "schema_version": "vmd_stage_archetype.v1",
+  "archetype_id": "narrow_transit_car",
+  "extends": "_base_enclosed",
+  "title": "地铁/列车狭长车厢原型 (Narrow Transit Car 2.2m x 8.0m)",
+  "deck_radius_m": 1.1,
+  "mood_tags": ["subway", "train", "transit", "commute", "cinematic"],
+  "anchors": ["car_aisle", "side_bench", "handrail_pole"],
+  "spatial_envelope": {
+    "enclosure": "enclosed",
+    "nav_bounds_m": [[-1.1, 0.0, -4.0], [1.1, 2.35, 4.0]],
+    "camera_envelope": {
+      "center_yaw_deg": 0.0,
+      "yaw_bounds_deg": [-22.0, 22.0],
+      "min_dist_m": 1.0,
+      "max_dist_m": 5.5
+    }
+  },
+  "floor_zone": {
+    "shape": "rect",
+    "center_xz_m": [0.0, 0.0],
+    "size_xz_m": [2.2, 8.0],
+    "elevation_m": 0.0
+  },
+  "props": [
+    {
+      "node_name": "PROP_bench_right_01",
+      "role": "primary_seat",
+      "pivot_m": [0.76, 0.0, -0.4],
+      "mount": {
+        "mount_id": "MOUNT_bench_01",
+        "kind": "chair",
+        "ergo_profile": [0.36, 0.48],
+        "seat_pos_m": [0.68, 0.43, -0.4],
+        "seat_height_m": 0.43,
+        "forward_vec": [-0.866, 0.0, 0.5]
+      }
+    }
+  ],
+  "default_mode": "commute_seated",
+  "modes": {
+    "commute_seated": {
+      "label": "车厢靠窗坐席",
+      "hide_props": [],
+      "prop_transforms": {}
+    },
+    "aisle_walk": {
+      "label": "车厢过道净空",
+      "hide_props": ["PROP_bench_right_01"],
+      "prop_transforms": {}
+    }
+  }
+}

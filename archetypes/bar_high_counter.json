@@ -1,0 +1,49 @@
+{
+  "schema_version": "vmd_stage_archetype.v1",
+  "archetype_id": "bar_high_counter",
+  "extends": "_base_enclosed",
+  "title": "高脚吧台酒廊原型 (High Bar Stool Lounge)",
+  "deck_radius_m": 2.4,
+  "luma_band": "dark",
+  "mood_tags": ["bar", "lounge", "night", "high_stool", "talk"],
+  "anchors": ["bar_counter", "high_stool", "bottle_shelf"],
+  "floor_zone": {
+    "shape": "rect",
+    "center_xz_m": [0.0, 0.0],
+    "size_xz_m": [6.0, 4.4],
+    "elevation_m": 0.0
+  },
+  "props": [
+    {
+      "node_name": "PROP_bar_stool_01",
+      "role": "primary_seat",
+      "pivot_m": [0.35, 0.0, 0.18],
+      "mount": {
+        "mount_id": "MOUNT_bar_stool_01",
+        "kind": "chair",
+        "ergo_profile": "bar_stool",
+        "seat_pos_m": [0.35, 0.74, 0.18],
+        "seat_height_m": 0.74,
+        "forward_vec": [0.0, 0.0, 1.0]
+      }
+    },
+    {
+      "node_name": "PROP_bar_counter_side",
+      "role": "counter",
+      "pivot_m": [-1.1, 0.0, -0.55]
+    }
+  ],
+  "default_mode": "bar_chat",
+  "modes": {
+    "bar_chat": {
+      "label": "高脚凳夜话",
+      "hide_props": [],
+      "prop_transforms": {}
+    },
+    "standing_solo": {
+      "label": "撤凳驻唱",
+      "hide_props": ["PROP_bar_stool_01"],
+      "prop_transforms": {}
+    }
+  }
+}

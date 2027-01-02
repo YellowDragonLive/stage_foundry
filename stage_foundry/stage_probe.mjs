@@ -2,18 +2,16 @@
 /**
  * stage_foundry 内生独立无头 Three.js 空间几何与生命周期安检探针 (L2 Probe)。
  *
- * 零外部仓库依赖（无需 vmd_studio_repo），原位检验 StageHost SDK v1 六大硬指标：
- *   1. import 期零贴图偷跑副作用（imageLoadsDuringImport === 0）与 STAGE_META / createStage 导出契约；
- *   2. 5 点脚底接地射线探针：(0,0) 与 (±1.2, ±1.2) 向下 Raycast 首交点满足 Y = 0.000m ± 0.008m；
- *   3. R <= 2.8m, Y in [0.06, 2.50]m 舞者核心净空包络内零实体障碍物 Mesh 侵入；
- *   4. 全场景网格三角面预算 <= 250,000 tris；
- *   5. 同种子双实例 update() 帧确定性（零 NaN、状态摘要 100% 一致）与 setTheme() 正负向契约；
- *   6. dispose() 显存完整性：100% 释放 group 内全部 BufferGeometry、Material 与动态 Texture。
+ * 零外部仓库依赖（无需 vmd_studio_repo），原位检验：
+ *   A. StageHost SDK v1 (.mjs)：零顶层贴图偷跑、5点接地、R<=2.8m 净空、<=250k 面、帧确定性、dispose 完整释放；
+ *   B. Open Physical Primitives (.glb)：自适应 disc/rect+elevation 五点测地、PROP_* 非烘焙原点、ergo_profile 座高与分段 LOS 视线。
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+
+import { probeBundleGlb } from './glb_probe.mjs';
 
 // §0 受控阈值表 ---------------------------------------------------------------
 const MAX_TRIANGLES = 250000;
@@ -28,9 +26,10 @@ async function main() {
   const args = process.argv.slice(2);
   const jsonMode = args.includes('--json');
   const strictMode = !args.includes('--no-strict');
+  const requireGlb = args.includes('--require-glb');
   const targets = args.filter((a) => !a.startsWith('--'));
   if (targets.length === 0) {
-    console.error('用法: node stage_probe.mjs <stage.mjs|bundle_dir> [...] [--json]');
+    console.error('用法: node stage_probe.mjs <stage.mjs|bundle_dir> [...] [--json] [--require-glb]');
     process.exit(2);
   }
 
@@ -46,7 +45,7 @@ async function main() {
   for (const rawTarget of targets) {
     const abs = path.resolve(rawTarget);
     const mjsPath = fs.existsSync(abs) && fs.statSync(abs).isDirectory() ? path.join(abs, 'stage.mjs') : abs;
-    results.push(await probeSingleStage(THREE, mjsPath, strictMode));
+    results.push(await probeSingleStage(THREE, mjsPath, strictMode, requireGlb));
   }
 
   const allOk = results.every((r) => r.ok);
@@ -75,10 +74,7 @@ async function resolveThree() {
       const candidate = path.resolve(dir, 'three', 'build', 'three.module.js');
       if (fs.existsSync(candidate)) return await import(pathToFileURL(candidate).href);
       const pkg = path.resolve(dir, 'three', 'package.json');
-      if (fs.existsSync(pkg)) {
-        const req = createRequire(pkg);
-        return req('three');
-      }
+      if (fs.existsSync(pkg)) return createRequire(pkg)('three');
     }
     return null;
   }
@@ -102,11 +98,7 @@ function installMockImage() {
   const stats = { loads: 0, pending: [] };
   globalThis.Image = class MockImage {
     constructor() { this.width = 8; this.height = 4; this.crossOrigin = ''; this.onload = null; this.onerror = null; }
-    set src(v) {
-      this._src = v;
-      stats.loads += 1;
-      stats.pending.push(this);
-    }
+    set src(v) { this._src = v; stats.loads += 1; stats.pending.push(this); }
     get src() { return this._src || ''; }
     decode() { return Promise.resolve(); }
   };
@@ -133,28 +125,29 @@ function digestStageState(group) {
       }
     }
   });
-  const hasNaN = nums.some((n) => !Number.isFinite(n));
-  return { hasNaN, signature: nums.slice(0, 160).join(',') + `|len=${nums.length}` };
+  return { hasNaN: nums.some((n) => !Number.isFinite(n)), signature: nums.slice(0, 160).join(',') + `|len=${nums.length}` };
 }
 
-async function probeSingleStage(THREE, mjsPath, strictMode) {
+async function probeSingleStage(THREE, mjsPath, strictMode, requireGlb) {
   const errors = [];
+  const warnings = [];
+  const bundleDir = path.dirname(mjsPath);
   if (!fs.existsSync(mjsPath)) {
-    return { ok: false, stage_id: path.basename(path.dirname(mjsPath)), errors: [`文件不存在: ${mjsPath}`] };
+    return { ok: false, stage_id: path.basename(bundleDir), errors: [`文件不存在: ${mjsPath}`] };
   }
-  const cardPath = path.join(path.dirname(mjsPath), 'scene_card.json');
+  const cardPath = path.join(bundleDir, 'scene_card.json');
   const card = fs.existsSync(cardPath) ? JSON.parse(fs.readFileSync(cardPath, 'utf8')) : null;
+  const elevM = Number(card?.floor_zone?.elevation_m || 0.0);
 
   const imgStats = installMockImage();
-  const modUrl = pathToFileURL(mjsPath).href + `?t=${process.hrtime.bigint()}`;
-  const mod = await import(modUrl);
+  const mod = await import(pathToFileURL(mjsPath).href + `?t=${process.hrtime.bigint()}`);
   const importLoads = imgStats.loads;
   if (strictMode && importLoads > 0) {
     errors.push(`import 顶层触发了 ${importLoads} 次贴图预载副作用，须推迟至 createStage() 内按需加载`);
   }
 
   const meta = mod.STAGE_META || {};
-  const stageId = meta.id || card?.stage_id || path.basename(path.dirname(mjsPath));
+  const stageId = meta.id || card?.stage_id || path.basename(bundleDir);
   if (typeof mod.createStage !== 'function') {
     return { ok: false, stage_id: stageId, errors: ['缺少 createStage(kit, opts) 导出函数'] };
   }
@@ -184,8 +177,7 @@ async function probeSingleStage(THREE, mjsPath, strictMode) {
     if (obj.isInstancedMesh) {
       totalTris += countGeoTris(obj.geometry) * (obj.count || 0);
     } else if (obj.isMesh) {
-      const tris = countGeoTris(obj.geometry);
-      totalTris += tris;
+      totalTris += countGeoTris(obj.geometry);
       const isSky = mats.some((m) => m && m.side === THREE.BackSide);
       if (!isSky) {
         obj.geometry.computeBoundingBox();
@@ -195,7 +187,7 @@ async function probeSingleStage(THREE, mjsPath, strictMode) {
           terrainMeshes.push(obj);
         } else {
           const nearR = Math.hypot(Math.max(0, Math.max(bb.min.x, -bb.max.x)), Math.max(0, Math.max(bb.min.z, -bb.max.z)));
-          if (nearR < CLEARANCE_R_M && bb.max.y > CLEARANCE_Y_MIN_M && bb.min.y < CLEARANCE_Y_MAX_M) {
+          if (nearR < CLEARANCE_R_M && bb.max.y > elevM + CLEARANCE_Y_MIN_M && bb.min.y < elevM + CLEARANCE_Y_MAX_M) {
             errors.push(`舞池净空 R<=${CLEARANCE_R_M}m 被实体网格侵入: ${obj.name || 'UnnamedMesh'}`);
           }
         }
@@ -203,11 +195,8 @@ async function probeSingleStage(THREE, mjsPath, strictMode) {
     }
   });
 
-  if (totalTris > MAX_TRIANGLES) {
-    errors.push(`三角面总数 ${totalTris} 超出预算上限 ${MAX_TRIANGLES}`);
-  }
+  if (totalTris > MAX_TRIANGLES) errors.push(`三角面总数 ${totalTris} 超出预算上限 ${MAX_TRIANGLES}`);
 
-  // 5 点脚底接地探针
   const raycaster = new THREE.Raycaster();
   const down = new THREE.Vector3(0, -1, 0);
   let maxGroundErr = 0;
@@ -215,31 +204,25 @@ async function probeSingleStage(THREE, mjsPath, strictMode) {
     errors.push('未检测到主地面/水面地形 Mesh');
   } else {
     for (const [px, pz] of GROUND_PROBES_XZ) {
-      raycaster.set(new THREE.Vector3(px, 5.0, pz), down);
+      raycaster.set(new THREE.Vector3(px, elevM + 5.0, pz), down);
       const hits = raycaster.intersectObjects(terrainMeshes, false);
       if (hits.length === 0) {
         errors.push(`接地探针 (${px}, ${pz}) 未命中地面`);
       } else {
-        const err = Math.abs(hits[0].point.y);
+        const err = Math.abs(hits[0].point.y - elevM);
         maxGroundErr = Math.max(maxGroundErr, err);
-        if (err > GROUND_Y_TOL_M) {
-          errors.push(`接地探针 (${px}, ${pz}) 高度 Y=${hits[0].point.y.toFixed(4)}m 超出 ±${GROUND_Y_TOL_M}m`);
-        }
+        if (err > GROUND_Y_TOL_M) errors.push(`接地探针 (${px}, ${pz}) 高度 Y=${hits[0].point.y.toFixed(4)}m 偏离标高 ${elevM}m 超出 ±${GROUND_Y_TOL_M}m`);
       }
     }
   }
 
-  // 主题切换正负向契约
   const expectedThemes = card?.themes || [meta.default_theme].filter(Boolean);
   for (const th of expectedThemes) {
     if (instA.setTheme(th) !== true) errors.push(`setTheme(${JSON.stringify(th)}) 应返回 true`);
   }
-  if (instA.setTheme('__nonexistent_probe_theme__') !== false) {
-    errors.push('setTheme(未知主题) 应返回 false');
-  }
+  if (instA.setTheme('__nonexistent_probe_theme__') !== false) errors.push('setTheme(未知主题) 应返回 false');
   if (expectedThemes[0]) instA.setTheme(expectedThemes[0]);
 
-  // 同帧确定性校验
   const busSample = { time: 16.5, climax: 0.85, mid: 0.5, wind: 0.72 };
   instA.update(busSample);
   instA.group.updateMatrixWorld(true);
@@ -256,33 +239,31 @@ async function probeSingleStage(THREE, mjsPath, strictMode) {
   if (sigA.hasNaN || sigB.hasNaN) errors.push('update() 后矩阵或 Uniform 出现 NaN/Infinity');
   if (sigA.signature !== sigB.signature) errors.push('相同 seed 与帧输入下双实例状态不一致（违反帧确定性契约）');
 
-  // dispose() 显存释放完整性核验
   let disposedGeos = 0;
   let disposedMats = 0;
-  for (const g of trackedGeos) {
-    const orig = g.dispose.bind(g);
-    g.dispose = () => { disposedGeos += 1; orig(); };
-  }
-  for (const m of trackedMats) {
-    const orig = m.dispose.bind(m);
-    m.dispose = () => { disposedMats += 1; orig(); };
-  }
+  for (const g of trackedGeos) { const orig = g.dispose.bind(g); g.dispose = () => { disposedGeos += 1; orig(); }; }
+  for (const m of trackedMats) { const orig = m.dispose.bind(m); m.dispose = () => { disposedMats += 1; orig(); }; }
   instA.dispose();
-  if (strictMode && disposedGeos < trackedGeos.size) {
-    errors.push(`dispose() 漏释放 BufferGeometry: 已释放 ${disposedGeos}/${trackedGeos.size}`);
-  }
-  if (strictMode && disposedMats < trackedMats.size) {
-    errors.push(`dispose() 漏释放 Material: 已释放 ${disposedMats}/${trackedMats.size}`);
+  if (strictMode && disposedGeos < trackedGeos.size) errors.push(`dispose() 漏释放 BufferGeometry: ${disposedGeos}/${trackedGeos.size}`);
+  if (strictMode && disposedMats < trackedMats.size) errors.push(`dispose() 漏释放 Material: ${disposedMats}/${trackedMats.size}`);
+
+  let glbReport = null;
+  if (card?.entry_glb) {
+    glbReport = await probeBundleGlb(THREE, path.join(bundleDir, card.entry_glb), card, { requireGlb });
+    errors.push(...(glbReport.errors || []));
+    warnings.push(...(glbReport.warnings || []));
   }
 
   return {
     ok: errors.length === 0,
     stage_id: stageId,
     import_eager_loads: importLoads,
-    total_triangles: totalTris,
-    max_ground_err_m: Number(maxGroundErr.toFixed(5)),
+    total_triangles: glbReport?.glb_triangles ?? totalTris,
+    max_ground_err_m: Number((glbReport?.glb_max_floor_err_m ?? maxGroundErr).toFixed(5)),
     geometries_disposed: `${disposedGeos}/${trackedGeos.size}`,
     materials_disposed: `${disposedMats}/${trackedMats.size}`,
+    glb_probe: glbReport,
+    warnings,
     errors,
   };
 }

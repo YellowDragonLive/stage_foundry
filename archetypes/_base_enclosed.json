@@ -1,0 +1,43 @@
+{
+  "schema_version": "vmd_stage_archetype.v1",
+  "archetype_id": "_base_enclosed",
+  "title": "室内全封闭空间基础母版 (Base Enclosed Room)",
+  "abstract": true,
+  "unit_scale_m": 1.0,
+  "topology": "enclosed_room",
+  "luma_band": "mid",
+  "seasons": ["any"],
+  "recommended_aspects": ["16:9", "9:16"],
+  "spatial_envelope": {
+    "enclosure": "enclosed",
+    "nav_bounds_m": [[-3.2, 0.0, -2.8], [3.2, 3.2, 2.8]],
+    "camera_envelope": {
+      "center_yaw_deg": 0.0,
+      "yaw_bounds_deg": [-42.0, 42.0],
+      "min_dist_m": 1.2,
+      "max_dist_m": 6.8
+    }
+  },
+  "floor_zone": {
+    "shape": "rect",
+    "center_xz_m": [0.0, 0.0],
+    "size_xz_m": [5.6, 4.8],
+    "elevation_m": 0.0
+  },
+  "atmosphere": {
+    "lighting_profile": "warm_indoor_key",
+    "background_hex": "#161922",
+    "fog_color_hex": "#161922",
+    "fog_density": 0.0025
+  },
+  "props": [],
+  "screens": [],
+  "default_mode": "default",
+  "modes": {
+    "default": {
+      "label": "默认布局",
+      "hide_props": [],
+      "prop_transforms": {}
+    }
+  }
+}

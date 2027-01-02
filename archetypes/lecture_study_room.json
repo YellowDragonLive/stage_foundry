@@ -1,0 +1,52 @@
+{
+  "schema_version": "vmd_stage_archetype.v1",
+  "archetype_id": "lecture_study_room",
+  "extends": "_base_enclosed",
+  "title": "室内书房与板书讲堂原型 (Study & Blackboard Lecture Room)",
+  "deck_radius_m": 2.6,
+  "mood_tags": ["study", "classroom", "lecture", "blackboard", "indoor"],
+  "anchors": ["blackboard_wall", "speaker_chair", "side_desk"],
+  "props": [
+    {
+      "node_name": "PROP_study_chair_01",
+      "role": "primary_seat",
+      "pivot_m": [0.92, 0.0, 0.36],
+      "mount": {
+        "mount_id": "MOUNT_study_chair_01",
+        "kind": "chair",
+        "ergo_profile": "standard_chair",
+        "seat_pos_m": [0.92, 0.46, 0.38],
+        "seat_height_m": 0.46,
+        "forward_vec": [-0.342, 0.0, 0.94]
+      }
+    },
+    {
+      "node_name": "PROP_side_desk_01",
+      "role": "desk",
+      "pivot_m": [-1.15, 0.0, 0.28]
+    }
+  ],
+  "screens": [
+    {
+      "screen_id": "SCREEN_blackboard_flat",
+      "kind": "flat_rect",
+      "width_m": 3.4,
+      "height_m": 1.92,
+      "center_pos_m": [-0.35, 1.48, -1.65],
+      "rot_y_deg": 0.0
+    }
+  ],
+  "default_mode": "seated_talk",
+  "modes": {
+    "seated_talk": {
+      "label": "书房对谈",
+      "hide_props": [],
+      "prop_transforms": {}
+    },
+    "board_lecture": {
+      "label": "板书授课",
+      "hide_props": ["PROP_study_chair_01", "PROP_side_desk_01"],
+      "prop_transforms": {}
+    }
+  }
+}

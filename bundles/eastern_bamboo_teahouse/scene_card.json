@@ -1,0 +1,272 @@
+{
+  "schema_version": "vmd_scene_card.v1",
+  "stage_id": "eastern_bamboo_teahouse",
+  "title": "东方茶寮·竹影青石庭 · 1.0m 真米制软配置混合 3D 舞台 (EASTERN BAMBOO TEAHOUSE)",
+  "archetype": "oriental_courtyard_teahouse",
+  "unit_scale_m": 1.0,
+  "seasons": [
+    "any"
+  ],
+  "supports_timelapse": false,
+  "mood_tags": [
+    "courtyard",
+    "teahouse",
+    "bamboo",
+    "oriental",
+    "talk",
+    "dance",
+    "竹轩",
+    "茶寮",
+    "国风"
+  ],
+  "luma_band": "mid",
+  "anchors": [
+    "bluestone_dais",
+    "ming_armchair_047m",
+    "zisha_tea_table",
+    "folding_screen"
+  ],
+  "topology": "semi_arc_200",
+  "deck_radius_m": 3.2,
+  "recommended_aspects": [
+    "16:9",
+    "9:16",
+    "21:9"
+  ],
+  "themes": [
+    "jade_bamboo_moon",
+    "morning_celadon_mist",
+    "warm_lantern_night"
+  ],
+  "default_theme": "jade_bamboo_moon",
+  "entry_mjs": "stage.mjs",
+  "entry_glb": "stage.glb",
+  "glb_sha256": "e94a9002d33d6a7b954535b55351aa3a011b892233b44d12c9d6bff41cf61c86",
+  "glb_triangles": 2704,
+  "source": "stage_foundry/bundles/eastern_bamboo_teahouse/stage.glb",
+  "spatial_envelope": {
+    "enclosure": "semi_open",
+    "nav_bounds_m": [
+      [
+        -4.6,
+        0.0,
+        -4.6
+      ],
+      [
+        4.6,
+        4.2,
+        4.6
+      ]
+    ],
+    "camera_envelope": {
+      "center_yaw_deg": 0.0,
+      "yaw_bounds_deg": [
+        -48.0,
+        48.0
+      ],
+      "min_dist_m": 1.12,
+      "max_dist_m": 7.6
+    }
+  },
+  "floor_zone": {
+    "shape": "disc",
+    "center_xz_m": [
+      0.0,
+      0.0
+    ],
+    "radius_m": 3.2,
+    "elevation_m": 0.0
+  },
+  "atmosphere": {
+    "lighting_profile": "jade_bamboo",
+    "background_hex": "#0d1e1b",
+    "fog_color_hex": "#0d1e1b",
+    "fog_density": 0.0062
+  },
+  "props": [
+    {
+      "node_name": "PROP_armchair_01",
+      "role": "primary_seat",
+      "pivot_m": [
+        0.98,
+        0.0,
+        0.45
+      ],
+      "aabb_min_m": [
+        0.5924,
+        0.0,
+        0.0692
+      ],
+      "aabb_max_m": [
+        1.3676,
+        0.94,
+        0.8308
+      ],
+      "mount": {
+        "mount_id": "MOUNT_chair_01",
+        "kind": "chair",
+        "ergo_profile": "standard_chair",
+        "seat_pos_m": [
+          0.9697,
+          0.47,
+          0.4671
+        ],
+        "seat_height_m": 0.47,
+        "forward_vec": [
+          -0.515,
+          0.0,
+          0.8572
+        ]
+      }
+    },
+    {
+      "node_name": "PROP_tea_table_01",
+      "role": "side_table",
+      "pivot_m": [
+        -0.96,
+        0.0,
+        0.37
+      ],
+      "aabb_min_m": [
+        -1.4547,
+        0.0,
+        -0.0081
+      ],
+      "aabb_max_m": [
+        -0.4653,
+        0.7,
+        0.7481
+      ]
+    },
+    {
+      "node_name": "PROP_screen_panels_01",
+      "role": "backdrop_prop",
+      "pivot_m": [
+        0.84,
+        0.0,
+        -1.02
+      ],
+      "aabb_min_m": [
+        0.2339,
+        0.0,
+        -1.354
+      ],
+      "aabb_max_m": [
+        1.3543,
+        1.72,
+        -0.5549
+      ]
+    },
+    {
+      "node_name": "PROP_floor_lantern_L",
+      "role": "accent_light",
+      "pivot_m": [
+        -1.25,
+        0.0,
+        -0.92
+      ],
+      "aabb_min_m": [
+        -1.4264,
+        0.0,
+        -1.0964
+      ],
+      "aabb_max_m": [
+        -1.0736,
+        0.86,
+        -0.7436
+      ]
+    },
+    {
+      "node_name": "PROP_floor_lantern_R",
+      "role": "accent_light",
+      "pivot_m": [
+        1.25,
+        0.0,
+        -0.92
+      ],
+      "aabb_min_m": [
+        1.0736,
+        0.0,
+        -1.0964
+      ],
+      "aabb_max_m": [
+        1.4264,
+        0.86,
+        -0.7436
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "screen_id": "SCREEN_curved_main",
+      "kind": "curved_arc",
+      "width_m": 16.0,
+      "height_m": 5.92,
+      "center_pos_m": [
+        0.0,
+        1.2,
+        0.0
+      ],
+      "rot_y_deg": 0.0,
+      "curve_radius_m": 5.44,
+      "curve_arc_deg": 200.0
+    }
+  ],
+  "default_mode": "seated_chat",
+  "modes": {
+    "default": {
+      "label": "默认布局",
+      "hide_props": [],
+      "prop_transforms": {}
+    },
+    "seated_chat": {
+      "label": "坐姿茶叙",
+      "hide_props": [],
+      "prop_transforms": {}
+    },
+    "tea_side_table": {
+      "label": "近侧茶案",
+      "hide_props": [],
+      "prop_transforms": {
+        "PROP_tea_table_01": {
+          "offset_m": [
+            1.38,
+            0.0,
+            -0.18
+          ],
+          "rot_y_deg": -18.0,
+          "scale": 1.0
+        }
+      }
+    },
+    "stand_lecture": {
+      "label": "站姿开讲",
+      "hide_props": [
+        "PROP_armchair_01",
+        "PROP_tea_table_01"
+      ],
+      "prop_transforms": {
+        "PROP_screen_panels_01": {
+          "offset_m": [
+            0.3,
+            0.0,
+            -0.35
+          ],
+          "rot_y_deg": 0.0,
+          "scale": 1.0
+        }
+      }
+    },
+    "dance_clear": {
+      "label": "净台独舞",
+      "hide_props": [
+        "PROP_armchair_01",
+        "PROP_tea_table_01",
+        "PROP_screen_panels_01",
+        "PROP_floor_lantern_L",
+        "PROP_floor_lantern_R"
+      ],
+      "prop_transforms": {}
+    }
+  }
+}

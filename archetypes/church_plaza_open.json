@@ -1,0 +1,43 @@
+{
+  "schema_version": "vmd_stage_archetype.v1",
+  "archetype_id": "church_plaza_open",
+  "extends": "_base_open_air",
+  "title": "教堂外高台石阶广场原型 (Cathedral Forecourt & Raised Dais)",
+  "deck_radius_m": 4.5,
+  "mood_tags": ["cathedral", "plaza", "outdoor", "ceremonial", "epic"],
+  "anchors": ["raised_stone_dais", "stone_bench", "cathedral_steps"],
+  "floor_zone": {
+    "shape": "disc",
+    "center_xz_m": [0.0, 0.0],
+    "radius_m": 4.5,
+    "elevation_m": 0.32
+  },
+  "props": [
+    {
+      "node_name": "PROP_stone_bench_01",
+      "role": "plaza_seat",
+      "pivot_m": [1.65, 0.32, -0.55],
+      "mount": {
+        "mount_id": "MOUNT_stone_bench_01",
+        "kind": "chair",
+        "ergo_profile": "standard_chair",
+        "seat_pos_m": [1.65, 0.78, -0.55],
+        "seat_height_m": 0.78,
+        "forward_vec": [-0.5, 0.0, 0.866]
+      }
+    }
+  ],
+  "default_mode": "plaza_dance",
+  "modes": {
+    "plaza_dance": {
+      "label": "广场净台演出",
+      "hide_props": ["PROP_stone_bench_01"],
+      "prop_transforms": {}
+    },
+    "plaza_rest": {
+      "label": "石阶长椅小憩",
+      "hide_props": [],
+      "prop_transforms": {}
+    }
+  }
+}
